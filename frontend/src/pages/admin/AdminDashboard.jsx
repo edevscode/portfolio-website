@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { Routes, Route, Link, useLocation, useNavigate, NavLink } from 'react-router-dom'
 import { Menu, X, LogOut, FileText, Briefcase, Users, Home, Mail, Palette, Award, Eye, Zap, ExternalLink } from 'lucide-react'
 import { apiService } from '../../services/apiService'
+import { catalogEntryFor, catalogForSeason, seasonForDate } from '../../features/seasonal/config/themeCatalog'
 import './AdminDashboard.css'
 import DashboardHome from './components/DashboardHome'
 import ProjectsManager from './components/ProjectsManager'
@@ -38,10 +39,15 @@ export default function AdminDashboard({ setIsAdmin }) {
       if (themesRes.status === 'fulfilled') {
         const list = themesRes.value.data || []
         const active = list.find((t) => t.is_active)
+        const today = catalogForSeason(seasonForDate(new Date()))
         setActiveThemeInfo(
           active
-            ? { mode: 'manual', name: active.name, color: active.accent_color || active.primary_color || '#6366f1' }
-            : { mode: 'auto', name: 'Auto Seasonal', color: '#22c55e' }
+            ? {
+                mode: 'manual',
+                name: catalogEntryFor(active)?.name || active.name,
+                color: active.accent_color || active.primary_color || '#6366f1',
+              }
+            : { mode: 'auto', name: `Auto · ${today?.name || 'Seasonal'}`, color: today?.accent_color || '#22c55e' }
         )
       }
     }

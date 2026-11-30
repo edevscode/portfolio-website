@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { apiService } from '../services/apiService'
 import { safeHexColor, safeHref } from '../utils/sanitize'
 import { resolveThemeTokens } from '../utils/color'
+import { previewEntryFromLocation } from '../features/seasonal/config/themeCatalog'
 
 const ALLOWED_ANIMATIONS = new Set(['none', 'fade', 'slide', 'bounce', 'glow', 'float', 'pulse', 'gradient'])
 const ALLOWED_PARTICLES = new Set([
@@ -56,6 +57,17 @@ export default function ThemeProvider({ children }) {
   }, [])
 
   const fetchTheme = async () => {
+    // Admin "Preview": show a ready-made look in this tab only, without
+    // changing what the site shows everyone else
+    const preview = previewEntryFromLocation()
+    if (preview) {
+      const previewTheme = { ...preview, id: `preview-${preview.slug}`, is_active: true, is_preview: true }
+      setTheme(previewTheme)
+      applyTheme(previewTheme)
+      setLoading(false)
+      return
+    }
+
     try {
       const response = await apiService.getCurrentTheme()
       const themeData = response.data
