@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { Link, useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, ExternalLink, Maximize2 } from 'lucide-react'
-import { apiService, API_BASE_URL } from '../../services/apiService'
+import { ArrowLeft, ArrowRight, ExternalLink, Maximize2, Mail } from 'lucide-react'
+import { apiService } from '../../services/apiService'
 import { cache, CACHE_KEYS, CACHE_TTL } from '../../services/cache'
 import { safeHref } from '../../utils/sanitize'
+import { cloudinaryImage, resolveMediaUrl } from '../../utils/media'
 import { useTheme } from '../../context/ThemeContext'
 import { useSeasonContext } from '../../context/useSeasonContext'
 import { SeasonalBackground } from '../../features/seasonal/components/SeasonalEffects'
@@ -18,22 +19,10 @@ const TYPE_LABELS = {
   desktop: 'Desktop App',
   api:     'API & Backend',
   design:  'UI/UX Design',
-  local:   'Project Gallery',
+  local:   'Case Study',
 }
 
-function normalizeMediaUrl(url) {
-  if (!url) return ''
-  if (typeof url !== 'string') return ''
-  if (/^https?:\/\//i.test(url)) return url
-  const origin = (() => {
-    try {
-      return new URL(API_BASE_URL).origin
-    } catch {
-      return ''
-    }
-  })()
-  return `${origin}${url.startsWith('/') ? '' : '/'}${url}`
-}
+const normalizeMediaUrl = resolveMediaUrl
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value))
@@ -151,7 +140,7 @@ function LightboxStage({ image, onClose, onPrev, onNext, idx, total }) {
         onClick={handleStageClick}
       >
         <img
-          src={image.src}
+          src={cloudinaryImage(image.src, { width: 2400 })}
           alt={image.alt || 'Project image'}
           className="lightbox-img"
           style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})` }}
@@ -302,10 +291,12 @@ export default function ProjectDetailsViewer() {
   const nextImage = useCallback(() => setLightboxIdx((i) => Math.min(lightboxImages.length - 1, i + 1)), [lightboxImages.length])
 
   const brandName = portfolio?.about?.hero_name?.trim() || 'Eron Dave Geronimo'
+  const contactEmail = portfolio?.about?.email?.trim() || ''
 
   const availableSections = useMemo(() => {
     const secs = [{ id: 'hero', label: 'Home' }]
-    if (!portfolio || portfolio?.projects?.length) secs.push({ id: 'projects', label: 'Projects' })
+    secs.push({ id: 'services', label: 'Services' })
+    if (!portfolio || portfolio?.projects?.length) secs.push({ id: 'projects', label: 'Work' })
     if (!portfolio || portfolio?.experiences?.length) secs.push({ id: 'experience', label: 'Experience' })
     secs.push({ id: 'about', label: 'About' })
     if (!portfolio || portfolio?.skills?.length) secs.push({ id: 'skills', label: 'Skills' })
@@ -361,7 +352,7 @@ export default function ProjectDetailsViewer() {
         <div className="project-details-nav-inner">
           <Link to="/#projects" className="back-btn">
             <ArrowLeft size={16} aria-hidden="true" />
-            <span>Back to Projects</span>
+            <span>All work</span>
           </Link>
           <div className="pd-breadcrumb" aria-hidden="true">
             <span>{brandName}</span>
@@ -412,9 +403,10 @@ export default function ProjectDetailsViewer() {
               aria-label={`Inspect ${project.title} preview image`}
             >
               <img
-                src={coverUrl}
+                src={cloudinaryImage(coverUrl, { width: 1600 })}
                 alt={project.title}
                 className="pd-cover-img"
+                decoding="async"
               />
               <span className="pd-cover-zoom" aria-hidden="true">
                 <Maximize2 size={15} />
@@ -436,7 +428,7 @@ export default function ProjectDetailsViewer() {
         {showGallery && (
           <section className="project-details-gallery">
             <div className="gallery-header">
-              <h2>Project Gallery</h2>
+              <h2>Screenshots</h2>
               <div className="gallery-meta">
                 {imgCount > 0 && <span className="gallery-chip">{imgCount} photo{imgCount !== 1 ? 's' : ''}</span>}
                 {vidCount > 0 && <span className="gallery-chip">{vidCount} video{vidCount !== 1 ? 's' : ''}</span>}
@@ -483,10 +475,11 @@ export default function ProjectDetailsViewer() {
                         aria-label={`View image${it.caption ? `: ${it.caption}` : ''}`}
                       >
                         <img
-                          src={it.src}
-                          alt={`${project.title} — ${idx + 1}`}
+                          src={cloudinaryImage(it.src, { width: isHero ? 1400 : 900 })}
+                          alt={it.caption || `${project.title} — ${idx + 1}`}
                           className="gallery-cell-img"
                           loading={idx < 4 ? 'eager' : 'lazy'}
+                          decoding="async"
                         />
                         <div className="gallery-cell-overlay">
                           <div className="gallery-cell-overlay-bg" />
@@ -513,6 +506,29 @@ export default function ProjectDetailsViewer() {
             </div>
           </section>
         )}
+
+        {/* Call to action: a reader who got this far is interested */}
+        <section className="pd-cta" aria-labelledby="pd-cta-title">
+          <div className="pd-cta-copy">
+            <h2 id="pd-cta-title">Want something like this for your team?</h2>
+            <p>
+              Tell me which tools you use and what you&apos;d like to happen automatically,
+              and we&apos;ll take it from there.
+            </p>
+          </div>
+          <div className="pd-cta-actions">
+            <Link to="/#contact" className="pill-btn pill-btn--accent pd-cta-btn">
+              <span>Start a project</span>
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+            {contactEmail && (
+              <a href={`mailto:${contactEmail}`} className="pd-cta-email">
+                <Mail size={15} aria-hidden="true" />
+                <span>{contactEmail}</span>
+              </a>
+            )}
+          </div>
+        </section>
 
         {/* Previous / Next Project Switcher */}
         {(prevProject || nextProject) && (

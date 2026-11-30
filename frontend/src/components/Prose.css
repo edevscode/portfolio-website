@@ -18,11 +18,16 @@
 .prose li {
   margin: 0.3em 0;
 }
-.prose ul li {
+/* Child combinators, so a bullet list nested in a numbered step keeps its bullets */
+.prose ul > li {
   list-style-type: disc;
 }
-.prose ol li {
+.prose ol > li {
   list-style-type: decimal;
+}
+.prose li > ul,
+.prose li > ol {
+  margin: 0.3em 0 0.3em 1.2em;
 }
 
 .prose h1,

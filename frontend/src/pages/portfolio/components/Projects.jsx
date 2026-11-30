@@ -1,18 +1,21 @@
 import React, { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
-import { API_BASE_URL } from '../../../services/apiService'
 import { safeHref } from '../../../utils/sanitize'
+import { cloudinaryImage, cloudinarySrcSet, resolveMediaUrl } from '../../../utils/media'
+import { previewText } from '../../../utils/text'
 import { useReveal } from '../../../hooks/useReveal'
 import './Projects.css'
 
+// "local" projects are shown through screenshots and a write-up rather than a
+// live link; to a client that is a case study.
 const TYPE_BADGE_LABELS = {
   live:    'Web App',
   mobile:  'Mobile App',
   desktop: 'Desktop App',
   api:     'API',
   design:  'Design',
-  local:   'Gallery',
+  local:   'Case Study',
 }
 
 const FILTER_LABELS = {
@@ -21,51 +24,35 @@ const FILTER_LABELS = {
   desktop: 'Desktop',
   api:     'API',
   design:  'Design',
-  local:   'Gallery',
+  local:   'Case Studies',
 }
 
-function stripToPlainText(text) {
-  if (!text) return ''
-  return text
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/#{1,6}\s/g, '')
-    .replace(/\*\*(.+?)\*\*/g, '$1')
-    .replace(/\*(.+?)\*/g, '$1')
-    .replace(/`(.+?)`/g, '$1')
-    .replace(/^[-*+]\s/gm, '')
-    .replace(/^\d+\.\s/gm, '')
-    .replace(/\[(.+?)\]\(.+?\)/g, '$1')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
-function normalizeMediaUrl(url) {
-  if (!url) return ''
-  if (typeof url !== 'string') return ''
-  if (/^https?:\/\//i.test(url)) return url
-  const origin = (() => {
-    try { return new URL(API_BASE_URL).origin } catch { return '' }
-  })()
-  return `${origin}${url.startsWith('/') ? '' : '/'}${url}`
-}
+const CARD_WIDTHS = [480, 720, 960, 1280]
 
 // ── Project card ──────────────────────────────────────────────────────────────
 
 function ProjectCard({ project, spotlight = false, showFeaturedTag = false }) {
+  const [isPortrait, setIsPortrait] = useState(false)
   const isLocal = project.project_type === 'local'
   const badgeLabel = TYPE_BADGE_LABELS[project.project_type] || 'Project'
   const detailPath = `/project/${project.slug || project.id}`
-  const desc = stripToPlainText(project.description)
-  const thumbnailUrl = normalizeMediaUrl(project.thumbnail)
+  const desc = previewText(project.description)
+  const thumbnail = resolveMediaUrl(project.thumbnail)
+  const thumbSrc = cloudinaryImage(thumbnail, { width: spotlight ? 960 : 720 })
+  const thumbSrcSet = cloudinarySrcSet(thumbnail, CARD_WIDTHS)
+  const thumbSizes = spotlight
+    ? '(max-width: 900px) 100vw, 620px'
+    : '(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 360px'
 
   const liveUrl = safeHref(project.url)
   const githubUrl = safeHref(project.github_url)
+
+  // Phone screenshots are much taller than the 16:10 frame; show them whole
+  // over a blurred copy instead of cropping off most of the screen.
+  const handleThumbLoad = (e) => {
+    const { naturalWidth: w, naturalHeight: h } = e.currentTarget
+    if (w && h) setIsPortrait(h > w * 1.05)
+  }
 
   return (
     <article className={`pcard${spotlight ? ' pcard--spotlight' : ''}`}>
@@ -75,14 +62,23 @@ function ProjectCard({ project, spotlight = false, showFeaturedTag = false }) {
         className="pcard-media-link"
         aria-label={`View ${project.title}`}
       >
-        <div className="pcard-media">
-          {thumbnailUrl ? (
-            <img
-              src={thumbnailUrl}
-              alt={project.title}
-              className="pcard-img"
-              loading="lazy"
-            />
+        <div className={`pcard-media${isPortrait ? ' pcard-media--portrait' : ''}`}>
+          {thumbnail ? (
+            <>
+              {isPortrait && (
+                <img src={thumbSrc} alt="" aria-hidden="true" className="pcard-img-backdrop" />
+              )}
+              <img
+                src={thumbSrc}
+                srcSet={thumbSrcSet}
+                sizes={thumbSrcSet ? thumbSizes : undefined}
+                alt={project.title}
+                className="pcard-img"
+                loading="lazy"
+                decoding="async"
+                onLoad={handleThumbLoad}
+              />
+            </>
           ) : (
             <div
               className="pcard-placeholder"
@@ -150,7 +146,7 @@ function ProjectCard({ project, spotlight = false, showFeaturedTag = false }) {
             </a>
           )}
           <Link to={detailPath} className="pcard-link pcard-link--details">
-            {isLocal ? 'View Gallery' : 'Details'}
+            {isLocal ? 'Read case study' : 'Details'}
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M5 12h14M12 5l7 7-7 7" />
             </svg>
@@ -214,10 +210,10 @@ export default function Projects({ projects }) {
         <div className="projects-section-header">
           <div>
             <span className="pv-section-eyebrow projects-label">
-              <span className="pv-section-eyebrow-num">01</span>
-              <span>Selected Work</span>
+              <span className="pv-section-eyebrow-num">02</span>
+              <span>Work</span>
             </span>
-            <h2 className="projects-title">Featured Projects</h2>
+            <h2 className="projects-title">Selected projects</h2>
           </div>
 
           {typeCounts.length > 1 && (

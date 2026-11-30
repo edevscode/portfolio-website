@@ -2,6 +2,9 @@
   min-height: 100vh;
   background: var(--theme-bg);
   color: var(--theme-text);
+  /* Own stacking context: seasonal layers (z-index -1) paint above this
+     background but below all page content. */
+  isolation: isolate;
 }
 
 /* ── Shared viewport reveal ── */
@@ -12,9 +15,11 @@
               transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* "none" rather than translateY(0): any transform turns the section into the
+   containing block for fixed children, which traps lightboxes inside it. */
 .pv-reveal--visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

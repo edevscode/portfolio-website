@@ -63,7 +63,7 @@ export default function Experience({ experiences }) {
         {/* ── Section header ── */}
         <div className="exp-header">
           <span className="pv-section-eyebrow exp-tag">
-            <span className="pv-section-eyebrow-num">02</span>
+            <span className="pv-section-eyebrow-num">03</span>
             <span>Career</span>
           </span>
           <h2 className="exp-title">Work Experience</h2>

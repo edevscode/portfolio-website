@@ -8,6 +8,7 @@
 import React from 'react'
 import { useSeasonContext } from '../../../context/useSeasonContext'
 import { useTheme } from '../../../context/ThemeContext'
+import { seasonalEffectsEnabled } from '../config/effects'
 import '../styles/seasonal-decorations.css'
 
 // Decoration components for each season
@@ -695,7 +696,7 @@ export const SeasonalDecorations = () => {
   const { season, config: seasonConfig, animationsEnabled } = useSeasonContext()
   const { theme } = useTheme()
 
-  if (!animationsEnabled) {
+  if (!animationsEnabled || !seasonalEffectsEnabled(theme)) {
     return null
   }
 
@@ -733,7 +734,7 @@ export const SeasonalDecorations = () => {
   const DecorationComponent = decorationMap[season] || DefaultDecorations
 
   return (
-    <div className="seasonal-decorations" data-season={season}>
+    <div className="seasonal-decorations" data-season={season} aria-hidden="true">
       <DecorationComponent colors={colors} />
     </div>
   )

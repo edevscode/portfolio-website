@@ -43,7 +43,7 @@ export default function Skills({ skills }) {
         <div className="skills-heading">
           <div>
             <span className="pv-section-eyebrow skills-label">
-              <span className="pv-section-eyebrow-num">04</span>
+              <span className="pv-section-eyebrow-num">05</span>
               <span>Toolkit</span>
             </span>
             <h2 className="skills-title">Skills &amp; Technologies</h2>

@@ -82,6 +82,8 @@
    SEASONAL BACKGROUND
    ============================================ */
 
+/* Sits behind page content: the page root isolates a stacking context, so
+   z-index -1 paints above the page background but under every section. */
 .seasonal-background {
   position: fixed;
   top: 0;
@@ -89,7 +91,7 @@
   right: 0;
   bottom: 0;
   pointer-events: none;
-  z-index: 0;
+  z-index: -1;
 }
 
 .seasonal-background__filter {

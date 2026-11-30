@@ -76,9 +76,10 @@ const ParticleEffect = ({ type = 'snowflakes', count = 30, options = {}, enabled
         .map((particle) => updateParticle(particle, canvas, options))
         .filter((particle) => particle.active)
 
-      // Recreate particles that have left screen
+      // Recreate particles that have left screen (same colour as the first batch)
+      const respawnOptions = particleColor ? { ...options, color: particleColor } : options
       while (particlesRef.current.length < (isMobile ? count / 2 : count)) {
-        particlesRef.current.push(createParticle(canvas, type, options))
+        particlesRef.current.push(createParticle(canvas, type, respawnOptions))
       }
 
       // Draw particles
@@ -94,7 +95,7 @@ const ParticleEffect = ({ type = 'snowflakes', count = 30, options = {}, enabled
         cancelAnimationFrame(animationFrameRef.current)
       }
     }
-  }, [type, options, enabled, count, isMobile])
+  }, [type, options, enabled, count, isMobile, particleColor])
 
   // Resize handler
   useEffect(() => {
@@ -118,12 +119,12 @@ const ParticleEffect = ({ type = 'snowflakes', count = 30, options = {}, enabled
   return (
     <canvas
       ref={canvasRef}
+      aria-hidden="true"
       style={{
         position: 'fixed',
         top: 0,
         left: 0,
         pointerEvents: 'none',
-        zIndex: 1,
       }}
     />
   )
@@ -187,7 +188,7 @@ function updateParticle(particle, canvas, options) {
   // Fade out near end of lifetime
   const fadePoint = particle.maxLifetime * 0.9
   if (particle.lifetime > fadePoint) {
-    particle.opacity = options.opacity ?? 1 * (1 - (particle.lifetime - fadePoint) / (particle.maxLifetime - fadePoint))
+    particle.opacity = (options.opacity ?? 1) * (1 - (particle.lifetime - fadePoint) / (particle.maxLifetime - fadePoint))
   }
 
   // Reset if off screen
@@ -205,6 +206,10 @@ function drawParticle(ctx, particle, type, options) {
   ctx.save()
   ctx.globalAlpha = particle.opacity
   ctx.fillStyle = particle.color
+  // Shapes that stroke (snowflake arms, leaf veins) use the particle colour too;
+  // the canvas default is black.
+  ctx.strokeStyle = particle.color
+  ctx.lineWidth = 1
 
   ctx.translate(particle.x, particle.y)
   ctx.rotate(particle.rotation)

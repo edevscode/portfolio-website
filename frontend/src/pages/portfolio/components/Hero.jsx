@@ -1,22 +1,17 @@
 import React from 'react'
-import { FileText, MapPin, ArrowUpRight } from 'lucide-react'
+import { MapPin, ArrowUpRight, ArrowRight } from 'lucide-react'
 import { useSeasonContext } from '../../../context/useSeasonContext'
 import { useTheme } from '../../../context/ThemeContext'
-import { API_BASE_URL } from '../../../services/apiService'
 import { safeHref } from '../../../utils/sanitize'
+import { cloudinaryImage, cloudinarySrcSet } from '../../../utils/media'
+import { splitRole } from '../../../utils/text'
 import './Hero.css'
 
-export default function Hero({ about, socialLinks = [], hasResume = false, onOpenResume }) {
+export default function Hero({ about, socialLinks = [] }) {
   const { config: seasonConfig } = useSeasonContext()
   const { theme } = useTheme()
 
-  const profileImageUrl = (() => {
-    const src = about?.profile_image
-    if (!src) return ''
-    if (/^https?:\/\//i.test(src)) return src
-    const origin = new URL(API_BASE_URL).origin
-    return `${origin}${src.startsWith('/') ? '' : '/'}${src}`
-  })()
+  const profileImage = about?.profile_image || ''
 
   const colors = theme ? {
     primary:    theme.primary_color    || seasonConfig?.colors?.primary    || '#1a472a',
@@ -32,17 +27,23 @@ export default function Hero({ about, socialLinks = [], hasResume = false, onOpe
     text:       seasonConfig?.colors?.text       || '#1e293b',
   }
 
+  const name = about?.hero_name || about?.hero_heading || 'Your Name'
+  const roleParts = splitRole(about?.hero_role || about?.hero_subheading)
+  const tagline = (about?.hero_tagline || '').trim()
+
+  // Clients scan for what you do for them, so the pitch is the headline when
+  // there is one; the name moves up to the line above it.
+  const leadWithPitch = Boolean(tagline)
+
   const primaryCta = {
-    text: about?.hero_cta_primary_text   || 'View My Work',
-    href: safeHref(about?.hero_cta_primary_link, '#projects'),
+    text: about?.hero_cta_primary_text || 'Start a project',
+    href: safeHref(about?.hero_cta_primary_link, '#contact'),
   }
   const secondaryCta = {
-    text: about?.hero_cta_secondary_text || 'Get In Touch',
-    href: safeHref(about?.hero_cta_secondary_link, '#contact'),
+    text: about?.hero_cta_secondary_text || 'See my work',
+    href: safeHref(about?.hero_cta_secondary_link, '#projects'),
   }
   const isExternal = (href) => /^https?:/i.test(href || '')
-  const ctaAlreadyMentionsResume = [primaryCta.text, secondaryCta.text]
-    .some((t) => /\b(resume|cv)\b/i.test(t || ''))
 
   const quickLinks = (Array.isArray(socialLinks) ? socialLinks : [])
     .filter((link) => link.is_visible !== false && safeHref(link.url))
@@ -65,7 +66,7 @@ export default function Hero({ about, socialLinks = [], hasResume = false, onOpe
         {/* ── Left: text ── */}
         <div className="hero-text">
           <div className="hero-meta-top">
-            <span className="hero-greeting">Hello, I&apos;m</span>
+            {leadWithPitch && <span className="hero-eyebrow-name">{name}</span>}
             {about?.location && (
               <span className="hero-location">
                 <MapPin size={12} aria-hidden="true" />
@@ -74,18 +75,19 @@ export default function Hero({ about, socialLinks = [], hasResume = false, onOpe
             )}
           </div>
 
-          <h1 className="hero-name">
-            {about?.hero_name || about?.hero_heading || 'Your Name'}
+          <h1 className={`hero-name${leadWithPitch ? ' hero-name--pitch' : ''}`}>
+            {leadWithPitch ? tagline : name}
           </h1>
 
-          {(about?.hero_role || about?.hero_subheading) && (
+          {roleParts.length > 0 && (
             <p className="hero-role">
-              {about.hero_role || about.hero_subheading}
+              {roleParts.map((part, i) => (
+                <React.Fragment key={`${part}-${i}`}>
+                  {i > 0 && <span className="hero-role-sep" aria-hidden="true">·</span>}
+                  <span className="hero-role-part">{part}</span>
+                </React.Fragment>
+              ))}
             </p>
-          )}
-
-          {about?.hero_tagline && (
-            <p className="hero-tagline">{about.hero_tagline}</p>
           )}
 
           <div className="hero-ctas">
@@ -95,6 +97,7 @@ export default function Hero({ about, socialLinks = [], hasResume = false, onOpe
               {...(isExternal(primaryCta.href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
             >
               {primaryCta.text}
+              <ArrowRight size={16} aria-hidden="true" />
             </a>
             <a
               href={secondaryCta.href}
@@ -103,20 +106,10 @@ export default function Hero({ about, socialLinks = [], hasResume = false, onOpe
             >
               {secondaryCta.text}
             </a>
-            {hasResume && onOpenResume && !ctaAlreadyMentionsResume && (
-              <button
-                type="button"
-                className="hero-btn-resume"
-                onClick={onOpenResume}
-              >
-                <FileText size={15} aria-hidden="true" />
-                Resume
-              </button>
-            )}
           </div>
 
           {quickLinks.length > 0 && (
-            <div className="hero-social-row" aria-label="Quick profile links">
+            <div className="hero-social-row" aria-label="Profiles">
               {quickLinks.map((link) => (
                 <a
                   key={link.id}
@@ -138,11 +131,14 @@ export default function Hero({ about, socialLinks = [], hasResume = false, onOpe
           <div className="hero-photo-wrap">
             <div className="hero-photo-backdrop" aria-hidden="true" />
             <div className="hero-photo-frame">
-              {profileImageUrl ? (
+              {profileImage ? (
                 <img
-                  src={profileImageUrl}
-                  alt={about?.hero_name || 'Profile'}
+                  src={cloudinaryImage(profileImage, { width: 800 })}
+                  srcSet={cloudinarySrcSet(profileImage, [400, 600, 800])}
+                  sizes="(max-width: 600px) 168px, (max-width: 900px) 240px, 370px"
+                  alt={name}
                   className="hero-photo"
+                  decoding="async"
                 />
               ) : (
                 <div className="hero-photo hero-photo--empty" />
@@ -152,13 +148,6 @@ export default function Hero({ about, socialLinks = [], hasResume = false, onOpe
         </div>
 
       </div>
-
-      {/* Scroll indicator */}
-      <a href="#projects" className="hero-scroll" aria-label="Scroll to projects">
-        <span className="hero-scroll-track">
-          <span className="hero-scroll-thumb" />
-        </span>
-      </a>
     </section>
   )
 }

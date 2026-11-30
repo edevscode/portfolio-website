@@ -2,23 +2,13 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useTheme } from '../../../context/ThemeContext'
 import { useSeasonContext } from '../../../context/useSeasonContext'
-import { API_BASE_URL } from '../../../services/apiService'
 import { useReveal } from '../../../hooks/useReveal'
 import Prose from '../../../components/Prose'
 import { safeHref } from '../../../utils/sanitize'
+import { cloudinaryImage, cloudinaryPdfPreview, resolveMediaUrl } from '../../../utils/media'
 import './Certificates.css'
 
-const INITIAL_VISIBLE = 6
-
-function normalizeUrl(url) {
-  if (!url) return ''
-  if (/^https?:\/\//i.test(url)) return url
-  try {
-    return `${new URL(API_BASE_URL).origin}${url.startsWith('/') ? '' : '/'}${url}`
-  } catch {
-    return url
-  }
-}
+const INITIAL_VISIBLE = 8
 
 function formatDate(dateStr) {
   if (!dateStr) return null
@@ -207,6 +197,17 @@ function Lightbox({ images, startIndex, onClose }) {
         {current.caption && (
           <p className="cert-lb-caption">{current.caption}</p>
         )}
+        {current.source && (
+          <a
+            href={current.source}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="cert-lb-source"
+            onClick={e => e.stopPropagation()}
+          >
+            Open the original PDF ↗
+          </a>
+        )}
         {images.length > 1 && (
           <div className="cert-lb-dots">
             {images.map((_, i) => (
@@ -232,150 +233,145 @@ function CertCard({ cert, primary, accent, showFeaturedBadge }) {
   const [failedUrls, setFailedUrls] = useState(new Set())
 
   const files = (cert.files || [])
-    .map(f => ({ ...f, file: normalizeUrl(f.file) }))
+    .map(f => ({ ...f, file: resolveMediaUrl(f.file) }))
     .filter(f => f.file)  // skip null/empty file URLs
   // Use server-side file_type when available (Cloudinary strips extensions from URLs)
   const getType = (f) => f.file_type || certFileType(f.file)
-  const imageFiles = files.filter(f => getType(f) === 'image' && !failedUrls.has(f.file))
-  const docFiles   = files.filter(f => getType(f) !== 'image')
-  const firstImage = imageFiles[0]
 
-  const onImgError = (url) => setFailedUrls(prev => new Set([...prev, url]))
+  // Everything that can be shown as a picture: images, plus page 1 of PDFs
+  // stored on Cloudinary (certificates are one page). These open in the
+  // lightbox instead of an embedded PDF reader.
+  const viewables = files
+    .map((f) => {
+      const type = getType(f)
+      const label = (f.caption || '').trim()
+      const caption = label ? `${cert.title} — ${label}` : cert.title
+      if (type === 'image') {
+        return {
+          id: f.id,
+          label,
+          caption,
+          file: cloudinaryImage(f.file, { width: 1800 }),
+          thumb: cloudinaryImage(f.file, { width: 240, height: 180, crop: 'fill', gravity: 'north' }),
+        }
+      }
+      const preview = type === 'pdf' ? cloudinaryPdfPreview(f.file, { width: 1800 }) : ''
+      if (preview) {
+        return {
+          id: f.id,
+          label,
+          caption,
+          file: preview,
+          thumb: cloudinaryPdfPreview(f.file, { width: 240, height: 180 }),
+          source: f.file,
+        }
+      }
+      return null
+    })
+    .filter((v) => v && !failedUrls.has(v.thumb))
+  const viewableIds = new Set(viewables.map((v) => v.id))
+  const otherDocs = files.filter((f) => getType(f) !== 'image' && !viewableIds.has(f.id))
+  const cover = viewables[0]
+  const issued = formatDate(cert.issue_date)
+  const verifyUrl = safeHref(cert.credential_url)
+
+  const onThumbError = (url) => setFailedUrls(prev => new Set([...prev, url]))
 
   return (
     <>
       {lightboxStart !== null && (
-        <Lightbox images={imageFiles} startIndex={lightboxStart} onClose={() => setLightboxStart(null)} />
+        <Lightbox images={viewables} startIndex={lightboxStart} onClose={() => setLightboxStart(null)} />
       )}
       {viewingDoc && (
         <DocViewer {...viewingDoc} onClose={() => setViewingDoc(null)} />
       )}
 
-      <div className={`cert-card${showFeaturedBadge ? ' cert-card--featured' : ''}`} style={{ '--primary': primary, '--accent': accent }}>
-        {/* Top row: badge + restrained inline meta tags */}
-        <div className="cert-card-top">
-          {/* Badge / first image thumbnail */}
-          {firstImage ? (
-            <button
-              type="button"
-              className="cert-badge-btn"
-              onClick={() => setLightboxStart(0)}
-              aria-label={`View ${cert.title} certificate`}
-              title="Click to view certificate"
-            >
-              <img
-                src={firstImage.file}
-                alt={cert.title}
-                className="cert-badge"
-                onError={() => onImgError(firstImage.file)}
-              />
-            </button>
-          ) : (
-            <div className="cert-badge-placeholder">
-              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="8" r="6" />
-                <path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11" />
-              </svg>
-            </div>
-          )}
+      <article className={`cert-card${showFeaturedBadge ? ' cert-card--featured' : ''}`} style={{ '--primary': primary, '--accent': accent }}>
+        {cover ? (
+          <button
+            type="button"
+            className="cert-thumb-btn"
+            onClick={() => setLightboxStart(0)}
+            aria-label={`View ${cert.title} certificate`}
+          >
+            <img
+              src={cover.thumb}
+              alt=""
+              className="cert-thumb"
+              loading="lazy"
+              decoding="async"
+              onError={() => onThumbError(cover.thumb)}
+            />
+          </button>
+        ) : (
+          <div className="cert-thumb cert-thumb--placeholder" aria-hidden="true">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="8" r="6" />
+              <path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11" />
+            </svg>
+          </div>
+        )}
 
-          {(showFeaturedBadge || files.length > 1) && (
-            <div className="cert-meta">
-              {showFeaturedBadge && (
-                <span className="cert-tag cert-tag--featured">Featured</span>
-              )}
-              {files.length > 1 && (
-                <span className="cert-tag cert-tag--files">{files.length} files</span>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Text body */}
         <div className="cert-card-body">
           <h3 className="cert-title">{cert.title}</h3>
-          <p className="cert-issuer">{cert.issuer}</p>
+          {(cert.issuer || issued) && (
+            <p className="cert-meta-line">
+              {cert.issuer && <span className="cert-issuer">{cert.issuer}</span>}
+              {cert.issuer && issued && <span className="cert-meta-sep" aria-hidden="true">·</span>}
+              {issued && <span className="cert-date">{issued}</span>}
+            </p>
+          )}
           {cert.description && <Prose className="cert-desc">{cert.description}</Prose>}
-          <div className="cert-dates">
-            <span>Issued {formatDate(cert.issue_date)}</span>
-          </div>
-          {cert.credential_id && <p className="cert-id">ID: {cert.credential_id}</p>}
+          {cert.credential_id && <p className="cert-id">Credential ID {cert.credential_id}</p>}
+
+          {(viewables.length > 0 || otherDocs.length > 0 || verifyUrl) && (
+            <div className="cert-actions">
+              {viewables.map((v, i) => (
+                <button
+                  key={v.id ?? i}
+                  type="button"
+                  className="cert-action"
+                  onClick={() => setLightboxStart(i)}
+                >
+                  {viewables.length === 1 ? 'View certificate' : (v.label || `File ${i + 1}`)}
+                </button>
+              ))}
+              {otherDocs.map((f, i) => {
+                const type = getType(f)
+                return (
+                  <button
+                    key={f.id ?? `doc-${i}`}
+                    type="button"
+                    className="cert-action"
+                    onClick={() => setViewingDoc({ file: f.file, type, caption: f.caption })}
+                  >
+                    {f.caption || (type === 'pdf' ? 'View PDF' : 'View document')}
+                  </button>
+                )
+              })}
+              {verifyUrl && (
+                <a
+                  href={verifyUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="cert-action cert-action--verify"
+                >
+                  Verify
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                    <polyline points="15 3 21 3 21 9"/>
+                    <line x1="10" y1="14" x2="21" y2="3"/>
+                  </svg>
+                </a>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Image strip (when there are multiple images) */}
-        {imageFiles.length > 1 && (
-          <div className="cert-img-strip">
-            {imageFiles.map((img, i) => (
-              <button
-                key={img.id}
-                type="button"
-                className="cert-strip-thumb-btn"
-                onClick={() => setLightboxStart(i)}
-                aria-label={img.caption ? `View ${img.caption}` : `View image ${i + 1}`}
-                title={img.caption || `View image ${i + 1}`}
-              >
-                <img
-                  src={img.file}
-                  alt={img.caption || `File ${i + 1}`}
-                  className="cert-strip-thumb"
-                  onError={() => onImgError(img.file)}
-                />
-              </button>
-            ))}
-          </div>
+        {showFeaturedBadge && (
+          <span className="cert-tag cert-tag--featured">Featured</span>
         )}
-
-        {/* Footer: single consolidated image trigger + doc triggers + verify link */}
-        {(imageFiles.length > 0 || docFiles.length > 0 || safeHref(cert.credential_url)) && (
-          <div className="cert-card-footer">
-            {imageFiles.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setLightboxStart(0)}
-                className="cert-verify-btn cert-verify-btn--btn"
-              >
-                {imageFiles.length > 1 ? `View Images (${imageFiles.length})` : 'View Certificate'}
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                  <circle cx="12" cy="12" r="3"/>
-                </svg>
-              </button>
-            )}
-            {docFiles.map(f => {
-              const type = getType(f)
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setViewingDoc({ file: f.file, type, caption: f.caption })}
-                  className="cert-verify-btn cert-verify-btn--btn cert-verify-btn--doc"
-                >
-                  {type === 'pdf' ? 'View PDF' : 'View DOC'}
-                  {f.caption && <span style={{ fontWeight: 400 }}> — {f.caption}</span>}
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M15 3h6v6M10 14L21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-                  </svg>
-                </button>
-              )
-            })}
-            {safeHref(cert.credential_url) && (
-              <a
-                href={safeHref(cert.credential_url)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="cert-verify-btn"
-              >
-                Verify Credential
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-                  <polyline points="15 3 21 3 21 9"/>
-                  <line x1="10" y1="14" x2="21" y2="3"/>
-                </svg>
-              </a>
-            )}
-          </div>
-        )}
-      </div>
+      </article>
     </>
   )
 }
@@ -419,7 +415,7 @@ export default function Certificates({ certificates }) {
         <div className="certs-heading">
           <div>
             <span className="pv-section-eyebrow certs-label">
-              <span className="pv-section-eyebrow-num">05</span>
+              <span className="pv-section-eyebrow-num">06</span>
               <span>Credentials</span>
             </span>
             <h2 className="certs-title">Certificates &amp; Credentials</h2>

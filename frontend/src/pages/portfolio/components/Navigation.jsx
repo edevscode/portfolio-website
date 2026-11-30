@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { Menu, X } from 'lucide-react'
+import { Menu, X, FileText } from 'lucide-react'
 import './Navigation.css'
 
 const DEFAULT_SECTIONS = [
@@ -12,7 +12,11 @@ const DEFAULT_SECTIONS = [
   { id: 'contact', label: 'Contact' },
 ]
 
-export default function Navigation({ brandName = 'Portfolio', sections = DEFAULT_SECTIONS }) {
+/**
+ * `sections` items may set `cta: true` to render as the highlighted button
+ * (the contact link). `onOpenResume` adds a Resume button when a résumé exists.
+ */
+export default function Navigation({ brandName = 'Portfolio', sections = DEFAULT_SECTIONS, onOpenResume = null }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [activeId, setActiveId] = useState('hero')
@@ -93,11 +97,35 @@ export default function Navigation({ brandName = 'Portfolio', sections = DEFAULT
         </button>
 
         <ul id="portfolio-nav-menu" className={`nav-menu ${menuOpen ? 'active' : ''}`}>
-          {sections.map((section) => (
+          {sections.filter((section) => !section.cta).map((section) => (
             <li key={section.id}>
               <a
                 href={`#${section.id}`}
                 className={`nav-link${activeId === section.id ? ' nav-link--active' : ''}`}
+                aria-current={activeId === section.id ? 'location' : undefined}
+                onClick={() => handleNavClick(section.id)}
+              >
+                {section.label}
+              </a>
+            </li>
+          ))}
+          {onOpenResume && (
+            <li className="nav-item--resume">
+              <button
+                type="button"
+                className="nav-link nav-resume"
+                onClick={() => { setMenuOpen(false); onOpenResume() }}
+              >
+                <FileText size={15} aria-hidden="true" />
+                Resume
+              </button>
+            </li>
+          )}
+          {sections.filter((section) => section.cta).map((section) => (
+            <li key={section.id} className="nav-item--cta">
+              <a
+                href={`#${section.id}`}
+                className="nav-link nav-cta"
                 aria-current={activeId === section.id ? 'location' : undefined}
                 onClick={() => handleNavClick(section.id)}
               >

@@ -15,6 +15,8 @@
 
 import React, { useMemo } from 'react'
 import { useSeasonContext } from '../../../context/useSeasonContext'
+import { useTheme } from '../../../context/ThemeContext'
+import { seasonalEffectsEnabled, particleShapeFor } from '../config/effects'
 import ParticleEffect from './ParticleEffect'
 import '../styles/seasonal.css'
 
@@ -64,26 +66,31 @@ const SeasonalEffects = ({
 
 /**
  * SEASONAL BACKGROUND COMPONENT
- * Renders particles and background effects for the entire page
- * Always shows seasonal elements, but uses theme colors if available
+ * Renders particles behind page content when the active theme opts in
+ * (Themes → "particles"). Particles use the theme's accent colour, kept faint.
  */
-export const SeasonalBackground = ({ customLottieComponent = null, showParticles = true, themeColors = null }) => {
-  const { season, config, animationsEnabled } = useSeasonContext()
+export const SeasonalBackground = ({ showParticles = true, themeColors = null }) => {
+  const { config, animationsEnabled } = useSeasonContext()
+  const { theme } = useTheme()
 
-  if (!animationsEnabled) {
+  const particleOptions = useMemo(
+    () => ({ ...(config.particles?.options || {}), opacity: 0.45 }),
+    [config.particles?.options]
+  )
+
+  if (!animationsEnabled || !seasonalEffectsEnabled(theme)) {
     return null
   }
 
   return (
-    <div className="seasonal-background" aria-label={`${config.name} background effects`}>
-      {/* FULL-PAGE PARTICLES - Always show seasonal particles, with optional theme coloring */}
+    <div className="seasonal-background" aria-hidden="true">
       {showParticles && config.particles?.enabled && (
         <ParticleEffect
-          type={config.particles.type}
-          count={config.particles.count}
-          options={config.particles.options}
+          type={particleShapeFor(theme, config)}
+          count={Math.min(config.particles.count || 24, 24)}
+          options={particleOptions}
           enabled={animationsEnabled}
-          particleColor={themeColors?.primary}
+          particleColor={themeColors?.accent}
         />
       )}
 
