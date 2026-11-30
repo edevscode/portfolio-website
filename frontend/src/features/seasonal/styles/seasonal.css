@@ -82,16 +82,103 @@
    SEASONAL BACKGROUND
    ============================================ */
 
-/* Sits behind page content: the page root isolates a stacking context, so
-   z-index -1 paints above the page background but under every section. */
-.seasonal-background {
+/* Two canvases. The page root isolates a stacking context, so the back one at
+   z-index -1 paints above the page background but under every section; the
+   front one carries only the few nearest particles on the first screen, over
+   the content but under the navigation (100), the pause button (60) and any
+   open viewer. */
+.seasonal-canvas {
   position: fixed;
   top: 0;
   left: 0;
+  pointer-events: none;
+}
+
+.seasonal-canvas--back {
+  z-index: -1;
+}
+
+.seasonal-canvas--front {
+  z-index: 5;
+}
+
+/* ============================================
+   AMBIENCE: soft glows behind the first screen
+   ============================================ */
+
+/* Positioned against the top of the page, so it scrolls away with the first
+   screen; fades out towards the bottom. */
+.seasonal-ambience {
+  position: absolute;
+  top: 0;
+  left: 0;
   right: 0;
-  bottom: 0;
+  height: min(100vh, 940px);
+  overflow: hidden;
   pointer-events: none;
   z-index: -1;
+  -webkit-mask-image: linear-gradient(to bottom, #000 58%, transparent);
+  mask-image: linear-gradient(to bottom, #000 58%, transparent);
+}
+
+.seasonal-ambience-glow {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform;
+}
+
+/* Behind the photo */
+.seasonal-ambience-glow--a {
+  width: min(62vw, 820px);
+  height: min(62vw, 820px);
+  right: -6vw;
+  top: -12vh;
+  background: radial-gradient(closest-side, var(--amb-1), transparent);
+}
+
+/* Top left, behind the headline's corner */
+.seasonal-ambience-glow--b {
+  width: min(52vw, 680px);
+  height: min(52vw, 680px);
+  left: -14vw;
+  top: -18vh;
+  background: radial-gradient(closest-side, var(--amb-2), transparent);
+}
+
+/* Low and wide, a light haze under the headline */
+.seasonal-ambience-glow--c {
+  width: min(70vw, 900px);
+  height: min(40vw, 520px);
+  left: 18vw;
+  top: 44vh;
+  background: radial-gradient(closest-side, var(--amb-3), transparent);
+}
+
+.seasonal-ambience.is-moving .seasonal-ambience-glow--a {
+  animation: ambience-drift-a 26s ease-in-out infinite alternate;
+}
+
+.seasonal-ambience.is-moving .seasonal-ambience-glow--b {
+  animation: ambience-drift-b 32s ease-in-out infinite alternate;
+}
+
+.seasonal-ambience.is-moving .seasonal-ambience-glow--c {
+  animation: ambience-drift-c 38s ease-in-out infinite alternate;
+}
+
+@keyframes ambience-drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-5vw, 6vh, 0) scale(1.12); }
+}
+
+@keyframes ambience-drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.05); }
+  to { transform: translate3d(7vw, 4vh, 0) scale(0.92); }
+}
+
+@keyframes ambience-drift-c {
+  from { transform: translate3d(0, 0, 0) scale(0.95); }
+  to { transform: translate3d(-8vw, -5vh, 0) scale(1.08); }
 }
 
 /* ============================================
@@ -374,9 +461,13 @@
   }
 
   /* Only the seasonal canvas: other canvases on the site are left alone */
-  .seasonal-background canvas,
+  .seasonal-canvas,
   .seasonal-effect canvas {
     display: none !important;
+  }
+
+  .seasonal-ambience-glow {
+    animation: none !important;
   }
 }
 
@@ -410,7 +501,8 @@
 /* Print styles */
 @media print {
   .seasonal-effect,
-  .seasonal-background,
+  .seasonal-canvas,
+  .seasonal-ambience,
   .seasonal-header {
     display: none !important;
   }

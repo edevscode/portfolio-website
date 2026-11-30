@@ -231,7 +231,7 @@ export default function Contact({ about, socialLinks }) {
           </div>
 
           {/* Right: form */}
-          <div className="contact-form-wrap">
+          <div className="contact-form-wrap" data-seasonal-surface="">
             {status === 'success' ? (
               <div className="contact-success">
                 <div className="contact-success-icon">

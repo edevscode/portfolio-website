@@ -14,7 +14,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Heart, Leaf, PartyPopper, Snowflake, Sparkles, Flower2 } from 'lucide-react'
+import { Flame, Heart, Leaf, PartyPopper, Snowflake, Sparkles, Flower2 } from 'lucide-react'
 import { useSeasonContext } from '../../../context/useSeasonContext'
 import { useTheme } from '../../../context/ThemeContext'
 import {
@@ -22,6 +22,8 @@ import {
   particleShapeFor,
   particlePalette,
   effectsToggleCopy,
+  snowCapStyle,
+  ambienceColors,
 } from '../config/effects'
 import ParticleEffect from './ParticleEffect'
 import '../styles/seasonal.css'
@@ -74,24 +76,63 @@ const SeasonalEffects = ({
  * Renders particles behind page content when the active theme opts in
  * (Themes → "particles"), in colours taken from the theme.
  */
-export const SeasonalBackground = ({ showParticles = true, themeColors = null }) => {
+export const SeasonalBackground = ({ showParticles = true, themeColors = null, depth = true }) => {
   const { config, animationsEnabled, effectsPaused } = useSeasonContext()
   const { theme } = useTheme()
   const shape = particleShapeFor(theme, config)
-  const { accent, primary, background } = themeColors || {}
+  const { accent, primary, secondary, background } = themeColors || {}
 
   const palette = useMemo(
-    () => particlePalette(shape, { accent, primary, background }),
-    [shape, accent, primary, background]
+    () => particlePalette(shape, { accent, primary, secondary, background }),
+    [shape, accent, primary, secondary, background]
   )
+  const capStyle = useMemo(() => snowCapStyle({ accent, background }), [accent, background])
 
   if (!showParticles || !animationsEnabled || !seasonalEffectsEnabled(theme)) {
     return null
   }
 
+  // Two canvases, one behind the content and one in front of it
   return (
-    <div className="seasonal-background" aria-hidden="true">
-      <ParticleEffect type={shape} colors={palette} enabled={animationsEnabled} paused={effectsPaused} />
+    <ParticleEffect
+      type={shape}
+      colors={palette}
+      capStyle={capStyle}
+      enabled={animationsEnabled}
+      paused={effectsPaused}
+      depth={depth}
+    />
+  )
+}
+
+/**
+ * SEASONAL AMBIENCE
+ * Soft glows in the theme's colours behind the first screen, drifting slowly.
+ * On with the seasonal effects (or the admin's "Gradient" setting); holds
+ * still while the visitor has paused the effects or prefers reduced motion.
+ */
+export const SeasonalAmbience = ({ themeColors = null }) => {
+  const { animationsEnabled, effectsPaused } = useSeasonContext()
+  const { theme } = useTheme()
+  const { accent, primary, background } = themeColors || {}
+  const [one, two, three] = useMemo(
+    () => ambienceColors({ accent, primary, background }),
+    [accent, primary, background]
+  )
+
+  const effects = seasonalEffectsEnabled(theme)
+  if (!effects && theme?.gradient_enabled !== true) return null
+  const moving = effects && animationsEnabled && !effectsPaused
+
+  return (
+    <div
+      className={`seasonal-ambience${moving ? ' is-moving' : ''}`}
+      aria-hidden="true"
+      style={{ '--amb-1': one, '--amb-2': two, '--amb-3': three }}
+    >
+      <span className="seasonal-ambience-glow seasonal-ambience-glow--a" />
+      <span className="seasonal-ambience-glow seasonal-ambience-glow--b" />
+      <span className="seasonal-ambience-glow seasonal-ambience-glow--c" />
     </div>
   )
 }
@@ -103,6 +144,7 @@ const TOGGLE_ICONS = {
   petals: Flower2,
   confetti: PartyPopper,
   hearts: Heart,
+  embers: Flame,
 }
 
 /**

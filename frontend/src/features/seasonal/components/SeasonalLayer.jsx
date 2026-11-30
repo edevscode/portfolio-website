@@ -1,20 +1,23 @@
 import React from 'react'
-import { SeasonalBackground } from './SeasonalEffects'
+import { SeasonalAmbience, SeasonalBackground } from './SeasonalEffects'
 import { SeasonalDecorations } from './SeasonalDecorations'
 
 export { SeasonalEffectsToggle } from './SeasonalEffects'
 
 /**
- * The seasonal scenery behind a public page: the corner decorations and the
- * particle canvas. Both show only when the active theme has particles on.
+ * The seasonal scenery of a public page: the soft glow behind the first
+ * screen, the corner art, and the particles (behind and in front of the
+ * content). Everything follows the active theme; nothing shows when its
+ * effects are off.
  * Render <SeasonalEffectsToggle /> separately at the end of the page, so the
  * pause button comes last when tabbing through with a keyboard.
  */
-export default function SeasonalLayer({ themeColors }) {
+export default function SeasonalLayer({ themeColors, depth = true }) {
   return (
     <>
+      <SeasonalAmbience themeColors={themeColors} />
       <SeasonalDecorations />
-      <SeasonalBackground themeColors={themeColors} />
+      <SeasonalBackground themeColors={themeColors} depth={depth} />
     </>
   )
 }

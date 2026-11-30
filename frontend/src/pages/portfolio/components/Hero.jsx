@@ -94,6 +94,7 @@ export default function Hero({ about, socialLinks = [] }) {
             <a
               href={primaryCta.href}
               className="hero-btn-primary"
+              data-seasonal-surface=""
               {...(isExternal(primaryCta.href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
             >
               {primaryCta.text}
@@ -130,7 +131,8 @@ export default function Hero({ about, socialLinks = [] }) {
         <div className="hero-visual">
           <div className="hero-photo-wrap">
             <div className="hero-photo-backdrop" aria-hidden="true" />
-            <div className="hero-photo-frame">
+            {/* Seasonal snow, leaves or petals settle on top of the photo */}
+            <div className="hero-photo-frame" data-seasonal-surface="">
               {profileImage ? (
                 <img
                   src={cloudinaryImage(profileImage, { width: 800 })}

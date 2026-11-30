@@ -34,11 +34,42 @@ const ANIMATION_OPTIONS = [
 ]
 
 const PARTICLE_OPTIONS = [
-  { value: 'none',   label: 'None' },
-  { value: 'snow',   label: 'Falling Snow' },
-  { value: 'leaves', label: 'Falling Leaves' },
-  { value: 'stars',  label: 'Twinkling Stars' },
+  { value: 'seasonal',  label: 'Match the season (recommended)' },
+  { value: 'snow',      label: 'Falling Snow' },
+  { value: 'leaves',    label: 'Falling Leaves' },
+  { value: 'petals',    label: 'Blossom Petals' },
+  { value: 'fireflies', label: 'Fireflies' },
+  { value: 'embers',    label: 'Glowing Embers' },
+  { value: 'hearts',    label: 'Floating Hearts' },
+  { value: 'confetti',  label: 'Confetti' },
+  { value: 'stars',     label: 'Twinkling Stars' },
+  { value: 'none',      label: 'None' },
 ]
+
+// What "Match the season" shows for each season (mirrors the portfolio's effects)
+const SEASON_EFFECT_LABEL = {
+  winter: 'Falling Snow',
+  christmas: 'Snow & Stars',
+  autumn: 'Falling Leaves',
+  thanksgiving: 'Falling Leaves',
+  spring: 'Blossom Petals',
+  easter: 'Blossom Petals',
+  summer: 'Fireflies',
+  halloween: 'Glowing Embers',
+  valentine: 'Floating Hearts',
+  new_year: 'Confetti',
+  cny: 'Gold Sparkles',
+  default: 'Sparkles',
+}
+
+function effectLabel(theme) {
+  if (theme.particle_type === 'seasonal') return SEASON_EFFECT_LABEL[theme.season] || 'Seasonal effects'
+  return PARTICLE_OPTIONS.find((p) => p.value === theme.particle_type)?.label || 'Particles'
+}
+
+// Seasonal effects as every template ships them: the season's own particles,
+// which settle on the photo and buttons, plus corner art and a soft glow
+const SEASONAL_FX = { use_particles: true, particle_type: 'seasonal' }
 
 const CARD_STYLE_OPTIONS = [
   { value: 'flat',     label: 'Flat' },
@@ -53,7 +84,7 @@ const PRESET_THEMES = [
     background_color: '#f0f8ff', text_color: '#1a472a',
     gradient_enabled: true, gradient_angle: 45, shadow_intensity: 5,
     border_radius: 12, blur_effect: 2, animation_type: 'float', animation_duration: 3,
-    animation_delay: 0, use_particles: true, particle_type: 'snow',
+    animation_delay: 0, ...SEASONAL_FX,
     use_hover_effects: true, card_style: 'elevated',
   },
   {
@@ -62,7 +93,7 @@ const PRESET_THEMES = [
     background_color: '#f0f8ff', text_color: '#165b33',
     gradient_enabled: true, gradient_angle: 135, shadow_intensity: 8,
     border_radius: 10, blur_effect: 0, animation_type: 'glow', animation_duration: 2,
-    animation_delay: 0, use_particles: true, particle_type: 'stars',
+    animation_delay: 0, ...SEASONAL_FX,
     use_hover_effects: true, card_style: 'elevated',
   },
   {
@@ -71,7 +102,7 @@ const PRESET_THEMES = [
     background_color: '#0f3460', text_color: '#ffd700',
     gradient_enabled: true, gradient_angle: 45, shadow_intensity: 6,
     border_radius: 15, blur_effect: 1, animation_type: 'bounce', animation_duration: 1.5,
-    animation_delay: 0, use_particles: true, particle_type: 'stars',
+    animation_delay: 0, ...SEASONAL_FX,
     use_hover_effects: true, card_style: 'outlined',
   },
   {
@@ -80,7 +111,7 @@ const PRESET_THEMES = [
     background_color: '#fff0f5', text_color: '#8b0000',
     gradient_enabled: true, gradient_angle: 45, shadow_intensity: 4,
     border_radius: 20, blur_effect: 3, animation_type: 'pulse', animation_duration: 2,
-    animation_delay: 0, use_particles: false, particle_type: 'none',
+    animation_delay: 0, ...SEASONAL_FX,
     use_hover_effects: true, card_style: 'elevated',
   },
   {
@@ -89,7 +120,7 @@ const PRESET_THEMES = [
     background_color: '#f5fbf0', text_color: '#1b4332',
     gradient_enabled: true, gradient_angle: 90, shadow_intensity: 3,
     border_radius: 18, blur_effect: 2, animation_type: 'slide', animation_duration: 1.2,
-    animation_delay: 0, use_particles: false, particle_type: 'none',
+    animation_delay: 0, ...SEASONAL_FX,
     use_hover_effects: true, card_style: 'flat',
   },
   {
@@ -98,7 +129,7 @@ const PRESET_THEMES = [
     background_color: '#fffbf0', text_color: '#1a1a1a',
     gradient_enabled: true, gradient_angle: 135, shadow_intensity: 2,
     border_radius: 8, blur_effect: 0, animation_type: 'fade', animation_duration: 1,
-    animation_delay: 0, use_particles: false, particle_type: 'none',
+    animation_delay: 0, ...SEASONAL_FX,
     use_hover_effects: true, card_style: 'flat',
   },
   {
@@ -107,7 +138,7 @@ const PRESET_THEMES = [
     background_color: '#faf6f1', text_color: '#3e2723',
     gradient_enabled: true, gradient_angle: 45, shadow_intensity: 5,
     border_radius: 12, blur_effect: 2, animation_type: 'float', animation_duration: 3,
-    animation_delay: 0, use_particles: true, particle_type: 'leaves',
+    animation_delay: 0, ...SEASONAL_FX,
     use_hover_effects: true, card_style: 'elevated',
   },
   {
@@ -116,7 +147,7 @@ const PRESET_THEMES = [
     background_color: '#1a0f2e', text_color: '#ff6b35',
     gradient_enabled: true, gradient_angle: 180, shadow_intensity: 7,
     border_radius: 6, blur_effect: 4, animation_type: 'glow', animation_duration: 2.5,
-    animation_delay: 0, use_particles: false, particle_type: 'none',
+    animation_delay: 0, ...SEASONAL_FX,
     use_hover_effects: true, card_style: 'outlined',
   },
   {
@@ -125,7 +156,7 @@ const PRESET_THEMES = [
     background_color: '#fff5e6', text_color: '#4a2c1a',
     gradient_enabled: true, gradient_angle: 45, shadow_intensity: 4,
     border_radius: 10, blur_effect: 1, animation_type: 'fade', animation_duration: 1.5,
-    animation_delay: 0, use_particles: false, particle_type: 'none',
+    animation_delay: 0, ...SEASONAL_FX,
     use_hover_effects: true, card_style: 'elevated',
   },
   {
@@ -134,7 +165,7 @@ const PRESET_THEMES = [
     background_color: '#fff8dc', text_color: '#8b0000',
     gradient_enabled: true, gradient_angle: 90, shadow_intensity: 6,
     border_radius: 14, blur_effect: 0, animation_type: 'bounce', animation_duration: 1.8,
-    animation_delay: 0, use_particles: true, particle_type: 'stars',
+    animation_delay: 0, ...SEASONAL_FX,
     use_hover_effects: true, card_style: 'elevated',
   },
   {
@@ -152,7 +183,7 @@ const PRESET_THEMES = [
     background_color: '#f8f9fa', text_color: '#2d3436',
     gradient_enabled: true, gradient_angle: 45, shadow_intensity: 5,
     border_radius: 12, blur_effect: 2, animation_type: 'pulse', animation_duration: 2,
-    animation_delay: 0, use_particles: false, particle_type: 'none',
+    animation_delay: 0, ...SEASONAL_FX,
     use_hover_effects: true, card_style: 'elevated',
   },
   {
@@ -161,7 +192,7 @@ const PRESET_THEMES = [
     background_color: '#0d0d0d', text_color: '#e8e8e8',
     gradient_enabled: true, gradient_angle: 135, shadow_intensity: 8,
     border_radius: 8, blur_effect: 1, animation_type: 'fade', animation_duration: 1.2,
-    animation_delay: 0, use_particles: false, particle_type: 'none',
+    animation_delay: 0, ...SEASONAL_FX,
     use_hover_effects: true, card_style: 'outlined',
   },
 ]
@@ -328,8 +359,8 @@ export default function ThemesManager() {
       accent_color: '#0066cc', background_color: '#f5f5f5', text_color: '#333333',
       gradient_enabled: false, gradient_angle: 45, shadow_intensity: 0,
       border_radius: 0, blur_effect: 0, animation_type: 'none',
-      animation_duration: 1, animation_delay: 0, use_particles: false,
-      particle_type: 'none', use_hover_effects: true, card_style: 'flat',
+      animation_duration: 1, animation_delay: 0, ...SEASONAL_FX,
+      use_hover_effects: true, card_style: 'flat',
     })
     setEditingId(null)
     setShowForm(true)
@@ -517,6 +548,7 @@ export default function ThemesManager() {
             <ul>
               <li><strong>Auto Mode:</strong> The system picks the best-matching theme for the current season — no manual steps needed.</li>
               <li><strong>Manual Mode:</strong> Activate any theme to lock it indefinitely; it won't change until you switch back to Auto.</li>
+              <li><strong>Ready-made effects:</strong> every template comes with its season&rsquo;s effect (snow, leaves, petals, fireflies, embers, hearts, confetti or sparkles) that settles on your photo, plus corner art and a soft glow. Nothing to set up.</li>
               <li>Changing or activating a theme immediately clears the portfolio cache so visitors see the update.</li>
             </ul>
           </div>
@@ -686,7 +718,7 @@ export default function ThemesManager() {
                         className="theme-card__badge"
                         style={{ background: t.tint, color: t.text, borderColor: t.border }}
                       >
-                        {PARTICLE_OPTIONS.find(p => p.value === theme.particle_type)?.label || 'Particles'}
+                        {effectLabel(theme)}
                       </span>
                     )}
                     {theme.animation_type && theme.animation_type !== 'none' && (
@@ -835,7 +867,7 @@ export default function ThemesManager() {
                   <>&nbsp;&nbsp;<strong>Animation:</strong> {ANIMATION_OPTIONS.find(a => a.value === selectedPreset.animation_type)?.label}</>
                 )}
                 {selectedPreset.use_particles && selectedPreset.particle_type !== 'none' && (
-                  <>&nbsp;&nbsp;<strong>Particles:</strong> {PARTICLE_OPTIONS.find(p => p.value === selectedPreset.particle_type)?.label}</>
+                  <>&nbsp;&nbsp;<strong>Effect:</strong> {effectLabel(selectedPreset)}</>
                 )}
               </div>
             </div>
@@ -1032,17 +1064,24 @@ export default function ThemesManager() {
                     <input
                       type="checkbox"
                       checked={formData.use_particles || false}
-                      onChange={e => setFormData({ ...formData, use_particles: e.target.checked })}
+                      onChange={e => setFormData({
+                        ...formData,
+                        use_particles: e.target.checked,
+                        // Switching effects on picks the season's own effect
+                        particle_type: e.target.checked && (!formData.particle_type || formData.particle_type === 'none')
+                          ? 'seasonal'
+                          : formData.particle_type,
+                      })}
                     />
-                    <span>Enable Particle Effects</span>
+                    <span>Seasonal effects (particles, corner art, glow)</span>
                   </label>
                   {formData.use_particles && (
                     <div className="themes-nested-control">
                       <FormField
-                        label="Particle Type"
+                        label="Effect"
                         name="particle_type"
                         type="select"
-                        value={formData.particle_type || 'none'}
+                        value={formData.particle_type || 'seasonal'}
                         onChange={e => setFormData({ ...formData, particle_type: e.target.value })}
                         options={PARTICLE_OPTIONS}
                       />

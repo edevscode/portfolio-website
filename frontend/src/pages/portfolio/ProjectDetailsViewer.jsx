@@ -335,7 +335,8 @@ export default function ProjectDetailsViewer() {
 
   return (
     <div className="project-details-page portfolio-root" style={{ backgroundColor: 'var(--theme-bg)', color: 'var(--theme-text)' }}>
-      <SeasonalLayer themeColors={colors} />
+      {/* Nothing drifts in front of the case study itself */}
+      <SeasonalLayer themeColors={colors} depth={false} />
 
       <Lightbox
         items={lightboxImages}
@@ -397,6 +398,7 @@ export default function ProjectDetailsViewer() {
             <button
               type="button"
               className="pd-cover-btn"
+              data-seasonal-surface=""
               onClick={() => openLightbox(coverUrl)}
               aria-label={`Inspect ${project.title} preview image`}
             >

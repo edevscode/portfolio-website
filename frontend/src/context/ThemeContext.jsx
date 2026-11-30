@@ -4,7 +4,9 @@ import { safeHexColor, safeHref } from '../utils/sanitize'
 import { resolveThemeTokens } from '../utils/color'
 
 const ALLOWED_ANIMATIONS = new Set(['none', 'fade', 'slide', 'bounce', 'glow', 'float', 'pulse', 'gradient'])
-const ALLOWED_PARTICLES = new Set(['none', 'snow', 'leaves', 'stars'])
+const ALLOWED_PARTICLES = new Set([
+  'none', 'seasonal', 'snow', 'leaves', 'petals', 'hearts', 'confetti', 'fireflies', 'embers', 'stars', 'sparkles',
+])
 const ALLOWED_CARD_STYLES = new Set(['flat', 'elevated', 'outlined'])
 
 const ThemeContext = createContext()
