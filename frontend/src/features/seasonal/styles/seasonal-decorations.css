@@ -90,9 +90,7 @@
   .beach-ball-spin,
   .leaf-fall,
   .leaf-float,
-  .winter-snowflakes,
-  .snowflake,
-  .winter-ice-shine,
+  .crystal-turn,
   .thanksgiving-leaf-drift,
   .stars-twinkle,
   .star-twinkle,
@@ -103,6 +101,12 @@
   .cny-sparkles {
     animation: none !important;
   }
+}
+
+/* Visitor paused the effects: decorations stay, but hold still */
+.seasonal-decorations[data-paused='true'],
+.seasonal-decorations[data-paused='true'] * {
+  animation-play-state: paused !important;
 }
 
 .decoration {
@@ -154,8 +158,9 @@
   right: 20px;
 }
 
+/* Bottom-left sits above the visitor's pause button */
 .decoration--bottom-left {
-  bottom: 20px;
+  bottom: 76px;
   left: 20px;
 }
 
@@ -177,38 +182,34 @@
 }
 
 /* ===== WINTER DECORATIONS ===== */
-.winter-snowflakes {
-  opacity: 0.9;
+/* Line-drawn snow crystals that turn very slowly */
+.decoration.winter-crystals {
+  width: 92px;
+  height: 92px;
+  opacity: 0.62;
+  filter: none;
 }
 
-.snowflake {
-  animation: snowflake-spin 6s linear infinite;
-  transform-origin: 0 0;
+@media (max-width: 1439px) {
+  .decoration.winter-crystals {
+    width: 72px;
+    height: 72px;
+  }
 }
 
-.snowflake-2 {
-  animation-duration: 7.5s;
-  opacity: 0.65;
+.crystal-turn {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: crystal-turn 90s linear infinite;
 }
 
-@keyframes snowflake-spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+.crystal-turn--reverse {
+  animation-duration: 70s;
+  animation-direction: reverse;
 }
 
-.winter-ice {
-  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.14));
-}
-
-.winter-ice-shine {
-  stroke-dasharray: 14 18;
-  animation: winter-ice-shine 3.8s ease-in-out infinite;
-}
-
-@keyframes winter-ice-shine {
-  0% { opacity: 0.25; stroke-dashoffset: 0; }
-  50% { opacity: 0.65; stroke-dashoffset: -40; }
-  100% { opacity: 0.25; stroke-dashoffset: -80; }
+@keyframes crystal-turn {
+  to { transform: rotate(360deg); }
 }
 
 @keyframes jack-o-blink {
@@ -594,9 +595,10 @@
   50% { transform: translateX(15px) rotate(15deg); }
 }
 
+/* Was 0 → 0, which hid the autumn leaves for good */
 @keyframes leaf-cascade {
-  0% { opacity: 0; }
-  100% { opacity: 0; }
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
 }
 
 /* ===== GENERAL ANIMATIONS ===== */

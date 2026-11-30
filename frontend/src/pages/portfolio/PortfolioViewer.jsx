@@ -4,8 +4,7 @@ import { apiService, API_BASE_URL } from '../../services/apiService'
 import { cache, CACHE_KEYS, CACHE_TTL } from '../../services/cache'
 import { useTheme } from '../../context/ThemeContext'
 import { useSeasonContext } from '../../context/useSeasonContext'
-import { SeasonalBackground } from '../../features/seasonal/components/SeasonalEffects'
-import { SeasonalDecorations } from '../../features/seasonal/components/SeasonalDecorations'
+import SeasonalLayer, { SeasonalEffectsToggle } from '../../features/seasonal/components/SeasonalLayer'
 import Navigation from './components/Navigation'
 import Hero from './components/Hero'
 import Services from './components/Services'
@@ -216,11 +215,8 @@ export default function PortfolioViewer() {
       color: 'var(--theme-text)',
       transition: 'background-color 0.3s ease, color 0.3s ease'
     }}>
-      {/* Seasonal decorative elements (corners and edges) */}
-      <SeasonalDecorations />
-
-      {/* Seasonal background effects - always show seasonal elements with theme colors */}
-      <SeasonalBackground showParticles={true} themeColors={colors} />
+      {/* Seasonal decorations and particles, behind the content */}
+      <SeasonalLayer themeColors={colors} />
 
       <Navigation
         brandName={brandName}
@@ -241,6 +237,7 @@ export default function PortfolioViewer() {
       <Certificates certificates={portfolio?.certificates} />
       <Contact about={portfolio?.about} socialLinks={portfolio?.social_links} />
       <Footer socialLinks={portfolio?.social_links} brandName={brandName} sections={availableSections} />
+      <SeasonalEffectsToggle />
 
       {showResume && resumeFileUrl && (
         <ResumeViewer

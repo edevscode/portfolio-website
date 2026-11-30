@@ -13,10 +13,16 @@
  * <SeasonalEffects type="background" />
  */
 
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { Heart, Leaf, PartyPopper, Snowflake, Sparkles, Flower2 } from 'lucide-react'
 import { useSeasonContext } from '../../../context/useSeasonContext'
 import { useTheme } from '../../../context/ThemeContext'
-import { seasonalEffectsEnabled, particleShapeFor } from '../config/effects'
+import {
+  seasonalEffectsEnabled,
+  particleShapeFor,
+  particlePalette,
+  effectsToggleCopy,
+} from '../config/effects'
 import ParticleEffect from './ParticleEffect'
 import '../styles/seasonal.css'
 
@@ -52,8 +58,7 @@ const SeasonalEffects = ({
       {showParticles && config.particles?.enabled && (
         <ParticleEffect
           type={config.particles.type}
-          count={config.particles.count}
-          options={config.particles.options}
+          colors={config.particles.options?.colors || [config.particles.options?.color || '#ffffff']}
           enabled={animationsEnabled}
         />
       )}
@@ -67,43 +72,88 @@ const SeasonalEffects = ({
 /**
  * SEASONAL BACKGROUND COMPONENT
  * Renders particles behind page content when the active theme opts in
- * (Themes → "particles"). Particles use the theme's accent colour, kept faint.
+ * (Themes → "particles"), in colours taken from the theme.
  */
 export const SeasonalBackground = ({ showParticles = true, themeColors = null }) => {
-  const { config, animationsEnabled } = useSeasonContext()
+  const { config, animationsEnabled, effectsPaused } = useSeasonContext()
   const { theme } = useTheme()
+  const shape = particleShapeFor(theme, config)
+  const { accent, primary, background } = themeColors || {}
 
-  const particleOptions = useMemo(
-    () => ({ ...(config.particles?.options || {}), opacity: 0.45 }),
-    [config.particles?.options]
+  const palette = useMemo(
+    () => particlePalette(shape, { accent, primary, background }),
+    [shape, accent, primary, background]
   )
 
-  if (!animationsEnabled || !seasonalEffectsEnabled(theme)) {
+  if (!showParticles || !animationsEnabled || !seasonalEffectsEnabled(theme)) {
     return null
   }
 
   return (
     <div className="seasonal-background" aria-hidden="true">
-      {showParticles && config.particles?.enabled && (
-        <ParticleEffect
-          type={particleShapeFor(theme, config)}
-          count={Math.min(config.particles.count || 24, 24)}
-          options={particleOptions}
-          enabled={animationsEnabled}
-          particleColor={themeColors?.accent}
-        />
-      )}
-
-      {/* BACKGROUND GRADIENT/FILTER */}
-      <div
-        className="seasonal-background__filter"
-        style={{
-          '--blur': config.effects?.blur ? `${config.effects.blur}px` : '0px',
-          '--brightness': config.effects?.brightness ? `${config.effects.brightness}` : '1',
-          '--saturation': config.effects?.saturation ? `${config.effects.saturation}` : '1',
-        }}
-      />
+      <ParticleEffect type={shape} colors={palette} enabled={animationsEnabled} paused={effectsPaused} />
     </div>
+  )
+}
+
+const TOGGLE_ICONS = {
+  snowflakes: Snowflake,
+  'snow-and-stars': Snowflake,
+  leaves: Leaf,
+  petals: Flower2,
+  confetti: PartyPopper,
+  hearts: Heart,
+}
+
+/**
+ * SEASONAL EFFECTS TOGGLE
+ * Small corner button that lets a visitor pause the falling particles (and the
+ * decorations' motion), remembered for their next visit. Moving content that
+ * runs for more than five seconds needs a way to stop it (WCAG 2.2.2).
+ */
+export const SeasonalEffectsToggle = () => {
+  const { config, animationsEnabled, effectsPaused, setEffectsPaused } = useSeasonContext()
+  const { theme } = useTheme()
+  const [announcement, setAnnouncement] = useState('')
+  const [flash, setFlash] = useState(false)
+  const flashTimer = useRef(null)
+
+  useEffect(() => () => clearTimeout(flashTimer.current), [])
+
+  if (!animationsEnabled || !seasonalEffectsEnabled(theme)) {
+    return null
+  }
+
+  const shape = particleShapeFor(theme, config)
+  const copy = effectsToggleCopy(shape)
+  const Icon = TOGGLE_ICONS[shape] || Sparkles
+
+  const toggle = () => {
+    const next = !effectsPaused
+    setEffectsPaused(next)
+    setAnnouncement(next ? copy.paused : copy.resumed)
+    // Briefly show the new label, so touch screens (no hover) get feedback too
+    setFlash(true)
+    clearTimeout(flashTimer.current)
+    flashTimer.current = setTimeout(() => setFlash(false), 1800)
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className={`seasonal-toggle${effectsPaused ? ' is-paused' : ''}${flash ? ' is-flashing' : ''}`}
+        onClick={toggle}
+      >
+        <span className="seasonal-toggle-icon" aria-hidden="true">
+          <Icon size={17} strokeWidth={2} />
+        </span>
+        <span className="seasonal-toggle-label">{effectsPaused ? copy.resume : copy.pause}</span>
+      </button>
+      <span className="seasonal-toggle-status" role="status" aria-live="polite">
+        {announcement}
+      </span>
+    </>
   )
 }
 
@@ -136,30 +186,6 @@ export const SeasonalHeader = ({
           })}
         </div>
       )}
-    </div>
-  )
-}
-
-/**
- * ANIMATION TOGGLE COMPONENT
- * Allows users to toggle seasonal animations
- */
-export const AnimationToggle = () => {
-  const { animationsEnabled, setAnimationsEnabled, config } = useSeasonContext()
-
-  return (
-    <div className="animation-toggle">
-      <label className="animation-toggle__label">
-        <input
-          type="checkbox"
-          checked={animationsEnabled}
-          onChange={(e) => setAnimationsEnabled(e.target.checked)}
-          className="animation-toggle__input"
-        />
-        <span className="animation-toggle__text">
-          {animationsEnabled ? `Show ${config.name} effects` : 'Animations disabled'}
-        </span>
-      </label>
     </div>
   )
 }

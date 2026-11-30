@@ -33,7 +33,20 @@ export const SeasonContext = createContext({
   resetToAutoDetect: () => {},
   animationsEnabled: true,
   setAnimationsEnabled: () => {},
+  effectsPaused: false,
+  setEffectsPaused: () => {},
 })
+
+// A visitor's choice to pause the seasonal effects, kept for their next visit
+const PAUSE_KEY = 'pv:seasonal-effects-paused'
+
+function readPausedPreference() {
+  try {
+    return window.localStorage.getItem(PAUSE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
 
 /**
  * SEASON PROVIDER COMPONENT
@@ -52,6 +65,19 @@ export const SeasonProvider = ({ children, apiUrl = null }) => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     return !prefersReduced
   })
+
+  // Visitor's on/off switch for the falling particles (WCAG 2.2.2 Pause, Stop, Hide)
+  const [effectsPaused, setEffectsPausedState] = useState(readPausedPreference)
+
+  const setEffectsPaused = useCallback((paused) => {
+    setEffectsPausedState(paused)
+    try {
+      if (paused) window.localStorage.setItem(PAUSE_KEY, '1')
+      else window.localStorage.removeItem(PAUSE_KEY)
+    } catch {
+      // Storage unavailable (private mode): the choice lasts for this page view
+    }
+  }, [])
 
   // Get current season config
   const config = useMemo(() => getSeasonConfig(season), [season])
@@ -159,8 +185,10 @@ export const SeasonProvider = ({ children, apiUrl = null }) => {
       resetToAutoDetect: handleResetToAutoDetect,
       animationsEnabled,
       setAnimationsEnabled,
+      effectsPaused,
+      setEffectsPaused,
     }),
-    [season, config, isAutoDetect, isLoading, error, animationsEnabled, handleSetSeason, handleResetToAutoDetect]
+    [season, config, isAutoDetect, isLoading, error, animationsEnabled, effectsPaused, handleSetSeason, handleResetToAutoDetect, setEffectsPaused]
   )
 
   return <SeasonContext.Provider value={contextValue}>{children}</SeasonContext.Provider>

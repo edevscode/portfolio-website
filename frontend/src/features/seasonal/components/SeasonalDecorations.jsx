@@ -87,45 +87,65 @@ const HalloweenDecorations = ({ colors }) => (
   </>
 )
 
+// Six-armed snow crystal centred on 0,0: arms of length r, each with two pairs
+// of side branches pointing towards the tip and a small hexagon at the core.
+function crystalPath(r) {
+  const n = (v) => Math.round(v * 100) / 100
+  let d = ''
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3 - Math.PI / 2
+    const ux = Math.cos(a)
+    const uy = Math.sin(a)
+    d += `M${n(ux * r * 0.16)} ${n(uy * r * 0.16)}L${n(ux * r)} ${n(uy * r)}`
+    for (const [at, length] of [[0.42, 0.3], [0.7, 0.2]]) {
+      const bx = ux * r * at
+      const by = uy * r * at
+      for (const side of [-1, 1]) {
+        const b = a + side * (Math.PI / 4)
+        d += `M${n(bx)} ${n(by)}L${n(bx + Math.cos(b) * r * length)} ${n(by + Math.sin(b) * r * length)}`
+      }
+    }
+  }
+  for (let i = 0; i <= 6; i++) {
+    const a = (i * Math.PI) / 3
+    d += `${i === 0 ? 'M' : 'L'}${n(Math.cos(a) * r * 0.16)} ${n(Math.sin(a) * r * 0.16)}`
+  }
+  return `${d}Z`
+}
+
+const CRYSTAL_LARGE = crystalPath(34)
+const CRYSTAL_SMALL = crystalPath(12)
+
+// The crystal turns inside a group placed by the outer translate, so the CSS
+// rotation can't overwrite the SVG position.
+const Crystal = ({ x, y, path, className }) => (
+  <g transform={`translate(${x} ${y})`}>
+    <path className={`crystal-turn ${className || ''}`} d={path} />
+  </g>
+)
+
 const WinterDecorations = ({ colors }) => (
   <>
-    <svg className="decoration decoration--top-left winter-snowflakes" viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg">
-      <g fill="none" stroke={colors.accent} strokeWidth="2" strokeLinecap="round" opacity="0.75">
-        <g className="snowflake snowflake-1" transform="translate(28, 28)">
-          <line x1="0" y1="-12" x2="0" y2="12" />
-          <line x1="-12" y1="0" x2="12" y2="0" />
-          <line x1="-9" y1="-9" x2="9" y2="9" />
-          <line x1="-9" y1="9" x2="9" y2="-9" />
-        </g>
-        <g className="snowflake snowflake-2" transform="translate(76, 40)">
-          <line x1="0" y1="-10" x2="0" y2="10" />
-          <line x1="-10" y1="0" x2="10" y2="0" />
-          <line x1="-7" y1="-7" x2="7" y2="7" />
-          <line x1="-7" y1="7" x2="7" y2="-7" />
-        </g>
+    <svg className="decoration decoration--top-left winter-crystals" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <g fill="none" stroke={colors.accent} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <Crystal x={42} y={42} path={CRYSTAL_LARGE} />
+        <Crystal x={86} y={84} path={CRYSTAL_SMALL} className="crystal-turn--reverse" />
       </g>
-      <g fill={colors.secondary} opacity="0.6">
-        <circle cx="30" cy="78" r="2" />
-        <circle cx="58" cy="70" r="1.6" />
-        <circle cx="86" cy="82" r="1.8" />
+      <g fill={colors.accent} opacity="0.45">
+        <circle cx="14" cy="88" r="1.6" />
+        <circle cx="84" cy="12" r="1.2" />
       </g>
     </svg>
 
-    <svg className="decoration decoration--bottom-right winter-ice elegant-float" viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="winterIce" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor={colors.secondary} stopOpacity="0.9" />
-          <stop offset="100%" stopColor={colors.accent} stopOpacity="0.7" />
-        </linearGradient>
-        <radialGradient id="winterIceInner" cx="45%" cy="35%" r="70%">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.35" />
-          <stop offset="55%" stopColor="#ffffff" stopOpacity="0.12" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <path d="M20 92 L40 18 L58 40 L74 12 L92 46 L62 92 Z" fill="url(#winterIce)" opacity="0.85" />
-      <path d="M26 86 L42 28 L56 44 L72 20 L88 46 L64 88 Z" fill="url(#winterIceInner)" opacity="0.7" />
-      <path className="winter-ice-shine" d="M34 84 L48 40 L58 50 L70 28 L82 48" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" opacity="0.55" />
+    <svg className="decoration decoration--bottom-right winter-crystals" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <g fill="none" stroke={colors.accent} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <Crystal x={58} y={58} path={CRYSTAL_LARGE} className="crystal-turn--reverse" />
+        <Crystal x={14} y={16} path={CRYSTAL_SMALL} />
+      </g>
+      <g fill={colors.accent} opacity="0.45">
+        <circle cx="16" cy="60" r="1.4" />
+        <circle cx="60" cy="10" r="1.2" />
+      </g>
     </svg>
   </>
 )
@@ -693,7 +713,7 @@ const DefaultDecorations = ({ colors }) => (
 )
 
 export const SeasonalDecorations = () => {
-  const { season, config: seasonConfig, animationsEnabled } = useSeasonContext()
+  const { season, config: seasonConfig, animationsEnabled, effectsPaused } = useSeasonContext()
   const { theme } = useTheme()
 
   if (!animationsEnabled || !seasonalEffectsEnabled(theme)) {
@@ -734,7 +754,7 @@ export const SeasonalDecorations = () => {
   const DecorationComponent = decorationMap[season] || DefaultDecorations
 
   return (
-    <div className="seasonal-decorations" data-season={season} aria-hidden="true">
+    <div className="seasonal-decorations" data-season={season} data-paused={effectsPaused ? 'true' : undefined} aria-hidden="true">
       <DecorationComponent colors={colors} />
     </div>
   )

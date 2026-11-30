@@ -7,8 +7,7 @@ import { safeHref } from '../../utils/sanitize'
 import { cloudinaryImage, resolveMediaUrl } from '../../utils/media'
 import { useTheme } from '../../context/ThemeContext'
 import { useSeasonContext } from '../../context/useSeasonContext'
-import { SeasonalBackground } from '../../features/seasonal/components/SeasonalEffects'
-import { SeasonalDecorations } from '../../features/seasonal/components/SeasonalDecorations'
+import SeasonalLayer, { SeasonalEffectsToggle } from '../../features/seasonal/components/SeasonalLayer'
 import Footer from './components/Footer'
 import Prose from '../../components/Prose'
 import './ProjectDetailsViewer.css'
@@ -336,8 +335,7 @@ export default function ProjectDetailsViewer() {
 
   return (
     <div className="project-details-page portfolio-root" style={{ backgroundColor: 'var(--theme-bg)', color: 'var(--theme-text)' }}>
-      <SeasonalDecorations />
-      <SeasonalBackground showParticles={true} themeColors={colors} />
+      <SeasonalLayer themeColors={colors} />
 
       <Lightbox
         items={lightboxImages}
@@ -555,6 +553,7 @@ export default function ProjectDetailsViewer() {
       </main>
 
       <Footer socialLinks={portfolio?.social_links} brandName={brandName} sections={availableSections} />
+      <SeasonalEffectsToggle />
     </div>
   )
 }
