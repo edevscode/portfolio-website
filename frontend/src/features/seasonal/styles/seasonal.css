@@ -287,6 +287,19 @@
   }
 }
 
+/* Narrow screens: out of the way while reading, back near the top or on focus */
+@media (max-width: 900px) {
+  .seasonal-toggle {
+    transition: box-shadow 0.2s ease, color 0.2s ease, opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .seasonal-toggle.is-tucked:not(:focus-visible) {
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+  }
+}
+
 @media print {
   .seasonal-toggle {
     display: none;

@@ -65,6 +65,9 @@ export function particleMotion(shape) {
   return SHAPE_MOTION[shape] || 'fall'
 }
 
+// Soft cool grey-blue: reads as snow on any light page without tinting it
+const SNOW_TONE = '#9db3c7'
+
 function themeTones(colors = {}) {
   const accent = normalizeHex(colors.accent, '#4da6ff')
   const background = normalizeHex(colors.background, '#ffffff')
@@ -87,19 +90,23 @@ export function particlePalette(shape, colors = {}) {
   const visible = (hex) => (getContrastRatio(hex, background) ?? 1) >= 1.5
 
   switch (shape) {
+    // Snow is snow-coloured in every theme: a soft cool grey-blue on light
+    // pages, near-white at night. With stars, the last colour is their gold.
     case 'snowflakes':
+      return dark ? [mixHex('#ffffff', 0.88, accent)] : [SNOW_TONE]
     case 'snow-and-stars':
-      return dark ? [mixHex('#ffffff', 0.85, accent)] : [accent]
+      return dark ? [mixHex('#ffffff', 0.88, accent), '#d9bd72'] : [SNOW_TONE, '#c9a54a']
     case 'petals':
       return [accent, mixHex(accent, 0.7, '#ffffff'), mixHex(accent, 0.8, primary)]
     case 'hearts':
       return [accent, mixHex(accent, 0.72, '#ffffff'), mixHex(accent, 0.75, primary)]
     case 'confetti':
+      // Champagne, rose gold and silver around the accent: festive, not loud
       return [
         accent,
         visible(secondary) ? secondary : mixHex(accent, 0.5, primary),
-        mixHex(accent, 0.4, '#ffc93c'),
-        mixHex(accent, 0.4, '#3ec1ff'),
+        mixHex(accent, 0.5, '#c58b9a'),
+        mixHex(accent, 0.35, '#9fb3c8'),
       ]
     case 'fireflies':
       return dark ? [mixHex(accent, 0.45, '#fff2a8'), '#fff2a8'] : [accent, mixHex(accent, 0.65, '#ffb703')]
@@ -123,7 +130,7 @@ export function snowCapStyle(colors) {
   const { accent, dark } = themeTones(colors)
   return dark
     ? { top: '#ffffff', bottom: mixHex(accent, 0.12, '#ffffff'), edge: 'rgba(255, 255, 255, 0.9)', glow: 'rgba(255, 255, 255, 0.28)' }
-    : { top: '#ffffff', bottom: mixHex(accent, 0.2, '#ffffff'), edge: hexToRgba(mixHex(accent, 0.6, '#ffffff'), 0.95), glow: hexToRgba(accent, 0.4) }
+    : { top: '#ffffff', bottom: mixHex(SNOW_TONE, 0.22, '#ffffff'), edge: hexToRgba(SNOW_TONE, 0.85), glow: hexToRgba(SNOW_TONE, 0.5) }
 }
 
 /** Colours for the soft glows behind the first screen. */

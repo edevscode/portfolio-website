@@ -5,6 +5,8 @@ import { useTheme } from '../../../context/ThemeContext'
 import { safeHref } from '../../../utils/sanitize'
 import { cloudinaryImage, cloudinarySrcSet } from '../../../utils/media'
 import { splitRole } from '../../../utils/text'
+import SeasonalScene from '../../../features/seasonal/components/SeasonalScene'
+import { seasonalEffectsEnabled } from '../../../features/seasonal/config/effects'
 import './Hero.css'
 
 export default function Hero({ about, socialLinks = [] }) {
@@ -51,7 +53,7 @@ export default function Hero({ about, socialLinks = [] }) {
 
   return (
     <section
-      className="hero-section"
+      className={`hero-section${seasonalEffectsEnabled(theme) ? ' has-scene' : ''}`}
       id="hero"
       style={{
         '--hp': colors.primary,
@@ -61,6 +63,9 @@ export default function Hero({ about, socialLinks = [] }) {
         '--hs': colors.secondary,
       }}
     >
+      {/* The season as a landscape at the foot of the hero */}
+      <SeasonalScene />
+
       <div className="hero-inner">
 
         {/* ── Left: text ── */}

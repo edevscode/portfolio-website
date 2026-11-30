@@ -45,7 +45,7 @@ export default function AdminDashboard({ setIsAdmin }) {
             ? {
                 mode: 'manual',
                 name: catalogEntryFor(active)?.name || active.name,
-                color: active.accent_color || active.primary_color || '#6366f1',
+                color: catalogEntryFor(active)?.accent_color || active.accent_color || active.primary_color || '#6366f1',
               }
             : { mode: 'auto', name: `Auto · ${today?.name || 'Seasonal'}`, color: today?.accent_color || '#22c55e' }
         )

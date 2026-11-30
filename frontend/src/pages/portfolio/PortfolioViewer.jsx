@@ -216,7 +216,7 @@ export default function PortfolioViewer() {
       transition: 'background-color 0.3s ease, color 0.3s ease'
     }}>
       {/* Seasonal decorations and particles, behind the content */}
-      <SeasonalLayer themeColors={colors} />
+      <SeasonalLayer themeColors={colors} scenery />
 
       <Navigation
         brandName={brandName}

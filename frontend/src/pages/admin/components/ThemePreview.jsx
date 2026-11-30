@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { resolveThemeTokens } from '../../../utils/color'
 import {
   particleMotion,
@@ -6,12 +6,13 @@ import {
   particleShapeFor,
   seasonalEffectsEnabled,
 } from '../../../features/seasonal/config/effects'
-import { MOTIF_PATHS, SEASON_ART } from '../../../features/seasonal/config/motifs'
+import { SCENE_H, buildScene } from '../../../features/seasonal/config/scenes'
 
 /**
  * A miniature of the portfolio's first screen in one ready-made theme: the
- * navigation, headline, buttons and photo in the theme's colours, its corner
- * art and glow, its particles, and what settles on the photo and button.
+ * navigation, headline, buttons and photo in the theme's colours, the season's
+ * landscape under its sky, its particles, and what settles on the photo and
+ * button.
  */
 
 // Where the particles sit in the miniature: x, y, size, turn
@@ -121,23 +122,77 @@ export default function ThemePreview({ entry, className = '' }) {
     secondary: entry.secondary_color,
     background: entry.background_color,
   })
-  const art = SEASON_ART[entry.season] || SEASON_ART.default
   const id = `tp-${entry.slug}`
+  // The season's landscape, as on the site, scaled into the bottom of the card
+  const scene = useMemo(
+    () =>
+      effects
+        ? buildScene(entry.season, {
+            background: entry.background_color,
+            accent: entry.accent_color,
+            primary: entry.primary_color,
+          })
+        : null,
+    [effects, entry.season, entry.background_color, entry.accent_color, entry.primary_color]
+  )
+  const landTop = 200 - SCENE_H * 0.2
 
   return (
     <svg className={`tp-svg ${className}`} viewBox="0 0 320 200" role="img" aria-label={`Preview of ${entry.name}`}>
       <defs>
-        <radialGradient id={`${id}-glow`}>
-          <stop offset="0" stopColor={entry.accent_color} stopOpacity={t.isDarkBg ? 0.4 : 0.26} />
-          <stop offset="1" stopColor={entry.accent_color} stopOpacity="0" />
-        </radialGradient>
         <clipPath id={`${id}-photo`}>
           <rect x="202" y="56" width="88" height="110" rx="10" />
         </clipPath>
+        {scene && (
+          <linearGradient id={`${id}-sky`} x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0.3" stopColor={scene.horizon} stopOpacity="0" />
+            <stop offset="0.8" stopColor={scene.horizon} stopOpacity="1" />
+          </linearGradient>
+        )}
+        {scene?.layers.map((layer, i) =>
+          layer.snow ? (
+            <clipPath key={i} id={`${id}-snow-${i}`}>
+              <path d={layer.snow.clip} />
+            </clipPath>
+          ) : null
+        )}
       </defs>
 
       <rect width="320" height="200" fill={t.bg} />
-      {entry.gradient_enabled && <circle cx="262" cy="78" r="128" fill={`url(#${id}-glow)`} />}
+
+      {/* Sky and landscape */}
+      {scene && (
+        <g>
+          <rect y="24" width="320" height="176" fill={`url(#${id}-sky)`} />
+          {scene.stars &&
+            SPOTS.map(([x, y], i) => <circle key={i} cx={(x * 1.7) % 320} cy={30 + ((y * 0.6) % 90)} r="0.7" fill="#ffffff" opacity="0.6" />)}
+          {scene.moon && <circle cx="176" cy="42" r="9" fill={scene.moon.fill} opacity="0.9" />}
+          {scene.sky === 'lanterns' &&
+            [[118, 150], [176, 128], [300, 142]].map(([x, y]) => (
+              <g key={x}>
+                <circle cx={x} cy={y} r="5" fill={scene.lightColor} opacity="0.25" />
+                <rect x={x - 1.6} y={y - 2} width="3.2" height="4" rx="1" fill={scene.lightColor} />
+              </g>
+            ))}
+          <g transform={`translate(0 ${landTop}) scale(0.2)`}>
+            {scene.layers.map((layer, i) => (
+              <g key={i}>
+                {layer.sea && scene.sun && <circle cx="1080" cy={layer.sea.horizon} r="96" fill={scene.sun.fill} />}
+                {layer.shapes.map((shape, k) => (
+                  <path key={k} d={shape.d} fill={shape.fill || layer.gradient.top} />
+                ))}
+                {layer.snow && <path d={layer.snow.d} fill={layer.snow.fill} clipPath={`url(#${id}-snow-${i})`} />}
+                {layer.trees?.map((tree, k) => (
+                  <path key={k} d={tree.d} fill={tree.fill} stroke={tree.stroke || 'none'} strokeWidth={tree.stroke ? 2.2 : 0} />
+                ))}
+                {layer.windows?.map(([x, y], k) => (
+                  <rect key={k} x={x} y={y} width="4" height="5" fill={scene.lightColor} opacity="0.55" />
+                ))}
+              </g>
+            ))}
+          </g>
+        </g>
+      )}
 
       {/* Navigation */}
       <rect width="320" height="24" fill={entry.primary_color} />
@@ -146,20 +201,6 @@ export default function ThemePreview({ entry, className = '' }) {
         <rect key={x} x={x} y="10.5" width="17" height="3.5" rx="1.75" fill={t.onPrimary} opacity="0.5" />
       ))}
       <rect x="262" y="7" width="44" height="10" rx="5" fill={entry.accent_color} />
-
-      {/* Corner art */}
-      {effects && (
-        <path
-          d={MOTIF_PATHS[art.large[0]].small}
-          transform="translate(20 44) scale(0.72)"
-          fill="none"
-          stroke={entry.accent_color}
-          strokeWidth="1.7"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          opacity="0.75"
-        />
-      )}
 
       {/* Headline, role, buttons */}
       <rect x="28" y="66" width="132" height="11" rx="3" fill={t.heading} />

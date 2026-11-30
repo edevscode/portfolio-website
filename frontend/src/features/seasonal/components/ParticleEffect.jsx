@@ -172,6 +172,8 @@ function createParticle(motion, shape, width, height, colorCount, anywhere, allo
       p.spin = rand(-0.5, 0.5)
       p.alpha = lerp(0.5, 0.9, z)
       p.star = shape === 'snow-and-stars' && Math.random() < 0.25
+      // Flakes take the snow colour; stars the last colour (gold)
+      p.color = p.star ? colorCount - 1 : 0
       if (p.front) {
         // Right in front of the viewer: big, out of focus, quick
         p.star = false

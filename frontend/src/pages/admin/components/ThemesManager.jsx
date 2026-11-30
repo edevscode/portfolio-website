@@ -158,7 +158,7 @@ export default function ThemesManager() {
           <h2>Site theme</h2>
         </div>
         <p className="tp-intro">
-          Every theme comes ready: colours, a seasonal effect, corner art and glow. Pick one, or let the calendar choose.
+          Every theme comes ready: calm colours, a seasonal landscape and its own effect. Pick one, or let the calendar choose.
         </p>
       </div>
 

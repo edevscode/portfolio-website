@@ -281,7 +281,10 @@ export function resolveThemeTokens(themeData = {}) {
   const surfaceText = ensureReadableColor(text, surface, getReadableTextColor(surface), 4.5)
   const surfaceMuted = deriveMutedText(surfaceText, surface, 4.5)
 
-  const heading = ensureReadableColor(primary, bg, text, 4.5)
+  // On dark pages a very dark primary would be lightened into an odd tint
+  // (near-black plum becomes lavender); the page's own text colour reads better
+  const heading =
+    isDarkBg && (getContrastRatio(primary, bg) ?? 0) < 4.5 ? text : ensureReadableColor(primary, bg, text, 4.5)
   const headingOnSurface = ensureReadableColor(primary, surface, surfaceText, 4.5)
 
   const accentText = ensureReadableColor(accent, bg, heading, 4.5)

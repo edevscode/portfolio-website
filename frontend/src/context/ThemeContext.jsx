@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { apiService } from '../services/apiService'
 import { safeHexColor, safeHref } from '../utils/sanitize'
 import { resolveThemeTokens } from '../utils/color'
-import { previewEntryFromLocation } from '../features/seasonal/config/themeCatalog'
+import { previewEntryFromLocation, withCatalogLook } from '../features/seasonal/config/themeCatalog'
 
 const ALLOWED_ANIMATIONS = new Set(['none', 'fade', 'slide', 'bounce', 'glow', 'float', 'pulse', 'gradient'])
 const ALLOWED_PARTICLES = new Set([
@@ -70,11 +70,12 @@ export default function ThemeProvider({ children }) {
 
     try {
       const response = await apiService.getCurrentTheme()
-      const themeData = response.data
-      
+      // The saved theme says which look is on; the catalog says how it looks
+      const themeData = withCatalogLook(response.data)
+
       // Mark whether this is an explicitly set active theme
       themeData.is_active = themeData.is_active === true
-      
+
       setTheme(themeData)
       applyTheme(themeData)
     } catch (error) {

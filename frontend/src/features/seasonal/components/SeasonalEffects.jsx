@@ -158,9 +158,29 @@ export const SeasonalEffectsToggle = () => {
   const { theme } = useTheme()
   const [announcement, setAnnouncement] = useState('')
   const [flash, setFlash] = useState(false)
+  const [tucked, setTucked] = useState(false)
   const flashTimer = useRef(null)
 
   useEffect(() => () => clearTimeout(flashTimer.current), [])
+
+  // On narrow screens the button tucks away once the visitor is reading
+  // (past the first screen), so it never sits over the content
+  useEffect(() => {
+    let frame = 0
+    const check = () => {
+      frame = 0
+      setTucked(window.scrollY > window.innerHeight * 0.8)
+    }
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(check)
+    }
+    check()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [])
 
   if (!animationsEnabled || !seasonalEffectsEnabled(theme)) {
     return null
@@ -184,7 +204,7 @@ export const SeasonalEffectsToggle = () => {
     <>
       <button
         type="button"
-        className={`seasonal-toggle${effectsPaused ? ' is-paused' : ''}${flash ? ' is-flashing' : ''}`}
+        className={`seasonal-toggle${effectsPaused ? ' is-paused' : ''}${flash ? ' is-flashing' : ''}${tucked ? ' is-tucked' : ''}`}
         onClick={toggle}
       >
         <span className="seasonal-toggle-icon" aria-hidden="true">

@@ -1,9 +1,9 @@
 /**
  * READY-MADE THEMES
  *
- * The complete looks the admin picks from. Each one is finished: colours, the
- * season's effect (particles that settle on the photo and buttons), corner
- * art and glow. Nothing is configured per theme.
+ * The complete looks the admin picks from. Each one is finished: calm colours,
+ * the season's landscape at the foot of the hero, and its particles (which
+ * settle on the photo and buttons). Nothing is configured per theme.
  *
  * When a theme is used, its settings are written to that season's saved theme
  * (see the admin Themes page), so Automatic mode — which the database runs by
@@ -53,37 +53,38 @@ export const THEME_GROUPS = [
 export const THEME_CATALOG = [
   // The four seasons
   look('winter-wonderland', 'seasons', 'Winter Wonderland', 'winter',
-    ['#1a472a', '#e8f4f8', '#4da6ff', '#f0f8ff', '#1a472a'], 'Snow that settles on your photo', 'Jan – Mar'),
+    ['#22394a', '#e4ebf1', '#5d8fb4', '#f2f5f8', '#1f2d38'], 'Snowy peaks; snow that settles on your photo', 'Jan – Mar'),
   look('spring-bloom', 'seasons', 'Spring Bloom', 'spring',
-    ['#2d6a4f', '#fff1e6', '#e0607e', '#f5fbf0', '#1b4332'], 'Blossom petals drift and land', 'Mar – Jun'),
+    ['#3b5a46', '#ecf0e6', '#c97a8b', '#f5f6f0', '#25332a'], 'Blossom hills and drifting petals', 'Mar – Jun'),
   look('summer-vibes', 'seasons', 'Summer Vibes', 'summer',
-    ['#004e89', '#fff9e6', '#f77f00', '#fffbf0', '#1a1a1a'], 'Fireflies that follow the cursor', 'Jun – Sep'),
+    ['#1e4c5c', '#f3ebdf', '#d98a55', '#faf6ef', '#22323a'], 'Low sun over the sea; fireflies at the cursor', 'Jun – Sep'),
   look('autumn-warmth', 'seasons', 'Autumn Warmth', 'autumn',
-    ['#5c4033', '#fff5e1', '#d2691e', '#faf6f1', '#3e2723'], 'Leaves that land and blow away', 'Sep – Dec'),
+    ['#4a3528', '#efe5d8', '#b8673a', '#f7f2ea', '#33261d'], 'Amber hills; leaves that land and blow away', 'Sep – Dec'),
 
   // Holidays, in calendar order
   look('new-year', 'holidays', 'New Year Celebration', 'new_year',
-    ['#1a1a2e', '#ffd700', '#ff006e', '#0f3460', '#ffd700'], 'Confetti that lands on your buttons', '1 – 7 Jan'),
+    ['#0d1222', '#e6d9bd', '#cdb06a', '#121829', '#ebe6dc'], 'City skyline, soft fireworks, confetti', '1 – 7 Jan'),
   look('chinese-new-year', 'holidays', 'Chinese New Year', 'cny',
-    ['#c41e3a', '#ffd700', '#dc143c', '#fff8dc', '#8b0000'], 'Gold sparkles and lanterns', '20 Jan – 9 Feb'),
+    ['#86302b', '#f1e4cb', '#c39a45', '#f9f4ea', '#3a201c'], 'Sky lanterns rising over the hills', '20 Jan – 9 Feb'),
   look('valentines-day', 'holidays', "Valentine's Day", 'valentine',
-    ['#c71585', '#ffe4e1', '#ff1493', '#fff0f5', '#8b0000'], 'Hearts that settle on your photo', '10 – 18 Feb'),
+    ['#6b2e44', '#f3e2e2', '#c46e86', '#faf4f3', '#3a2229'], 'Rose dusk; hearts that settle on your photo', '10 – 18 Feb'),
   look('easter-pastel', 'holidays', 'Easter Pastel', 'easter',
-    ['#6b5bd6', '#f4f1ff', '#e86fa1', '#fbf9ff', '#2f2a4a'], 'Soft pastel petals', '1 – 20 Apr'),
+    ['#4c487a', '#ebe7f3', '#b98bb0', '#f8f6fa', '#2d2a45'], 'Pastel hills and soft petals', '1 – 20 Apr'),
   look('halloween', 'holidays', 'Halloween Night', 'halloween',
-    ['#2d1b4e', '#f4e4d7', '#ff6b35', '#1a0f2e', '#ff6b35'], 'Rising embers under a crescent moon', '25 – 31 Oct'),
+    ['#120e1a', '#2a2236', '#d08544', '#17121f', '#ece5da'], 'Moonlit night and rising embers', '25 – 31 Oct'),
   look('thanksgiving', 'holidays', 'Thanksgiving', 'thanksgiving',
-    ['#6b4423', '#fff8f0', '#d4491f', '#fff5e6', '#4a2c1a'], 'Falling leaves in harvest tones', '20 – 30 Nov'),
+    ['#56391f', '#eee0c8', '#b3772f', '#f7f0e4', '#3a2a1a'], 'Harvest fields and falling leaves', '20 – 30 Nov'),
   look('christmas', 'holidays', 'Christmas Festive', 'christmas',
-    ['#c41e3a', '#fff8dc', '#ffd700', '#f0f8ff', '#165b33'], 'Golden snow and stars', '20 – 31 Dec'),
+    ['#1f3b2e', '#e8e1cf', '#a64b43', '#f5f3ee', '#22302a'], 'Snowy pines with warm lights', '20 – 31 Dec'),
 
   // All year
-  look('vibrant-modern', 'always', 'Vibrant Modern', 'default',
-    ['#6c5ce7', '#a29bfe', '#00b894', '#f8f9fa', '#2d3436'], 'Soft sparkles', null),
+  look('vibrant-modern', 'always', 'Modern Violet', 'default',
+    ['#2c2950', '#e6e4f2', '#6a62cf', '#f6f6f9', '#25233a'], 'Soft violet hills and sparkles', null,
+    { aliases: ['Vibrant Modern'] }),
   look('luxury-dark', 'always', 'Luxury Dark', 'default',
-    ['#1a1a1a', '#d4af37', '#b8860b', '#0d0d0d', '#e8e8e8'], 'Gold sparkles on black', null),
+    ['#0a0a0a', '#29251e', '#c0a060', '#111111', '#ebe7df'], 'Dark hills and gold sparkles', null),
   look('minimalist', 'always', 'Minimalist', 'default',
-    ['#333333', '#ffffff', '#0066cc', '#f5f5f5', '#333333'], 'No effects, just your work', null,
+    ['#2b2b2b', '#ffffff', '#3a6ea5', '#f6f6f4', '#2b2b2b'], 'No effects, just your work', null,
     { use_particles: false, particle_type: 'none', gradient_enabled: false, card_style: 'flat', shadow_intensity: 0, border_radius: 4 }),
 ]
 
@@ -105,7 +106,13 @@ export function catalogEntryFor(theme) {
   if (!theme) return null
   if (theme.season && theme.season !== 'default') return catalogForSeason(theme.season)
   const name = (theme.name || '').trim().toLowerCase()
-  return THEME_CATALOG.find((entry) => entry.season === 'default' && entry.name.toLowerCase() === name) || null
+  return (
+    THEME_CATALOG.find(
+      (entry) =>
+        entry.season === 'default' &&
+        [entry.name, ...(entry.aliases || [])].some((n) => n.toLowerCase() === name)
+    ) || null
+  )
 }
 
 /**
@@ -139,6 +146,17 @@ const THEME_COLUMNS = [
 /** A ready-made look as a theme row to save. */
 export function themeRow(entry) {
   return Object.fromEntries(THEME_COLUMNS.map((column) => [column, entry[column]]))
+}
+
+/**
+ * A saved theme shown with its ready-made look: the catalog decides how each
+ * look appears, the saved row only says which look is on. So refining a look
+ * here updates the live site without re-picking it in the admin.
+ */
+export function withCatalogLook(theme) {
+  const entry = catalogEntryFor(theme)
+  if (!entry) return theme
+  return { ...theme, ...themeRow(entry), name: entry.name, slug: entry.slug }
 }
 
 /* ── Previewing a look on the site without making it live ── */
