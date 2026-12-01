@@ -177,7 +177,7 @@ export default function ThemePreview({ entry, className = '' }) {
           <g transform={`translate(0 ${landTop}) scale(0.2)`}>
             {scene.layers.map((layer, i) => (
               <g key={i}>
-                {layer.sea && scene.sun && <circle cx="1080" cy={layer.sea.horizon} r="96" fill={scene.sun.fill} />}
+                {layer.sea && scene.sun && <circle cx="1300" cy={layer.sea.horizon} r="96" fill={scene.sun.fill} />}
                 {layer.shapes.map((shape, k) => (
                   <path key={k} d={shape.d} fill={shape.fill || layer.gradient.top} />
                 ))}

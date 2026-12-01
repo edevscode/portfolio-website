@@ -323,12 +323,14 @@
 /* ── Seasonal landscape at the foot of the hero ── */
 /* Extra room at the bottom so the land sits under the content, not behind it */
 .hero-section.has-scene {
-  padding-bottom: clamp(150px, 15vw, 230px);
+  padding-bottom: clamp(186px, 15.5vw, 236px);
 }
 
 @media (max-width: 900px) {
+  /* Stacked: the season's caption follows the content in the flow */
   .hero-section.has-scene {
-    padding-bottom: clamp(130px, 30vw, 190px);
+    flex-direction: column;
+    padding-bottom: clamp(150px, 34vw, 200px);
   }
 }
 

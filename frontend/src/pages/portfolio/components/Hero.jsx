@@ -6,6 +6,7 @@ import { safeHref } from '../../../utils/sanitize'
 import { cloudinaryImage, cloudinarySrcSet } from '../../../utils/media'
 import { splitRole } from '../../../utils/text'
 import SeasonalScene from '../../../features/seasonal/components/SeasonalScene'
+import SeasonalRitual from '../../../features/seasonal/components/SeasonalRitual'
 import { seasonalEffectsEnabled } from '../../../features/seasonal/config/effects'
 import './Hero.css'
 
@@ -155,6 +156,10 @@ export default function Hero({ about, socialLinks = [] }) {
         </div>
 
       </div>
+
+      {/* The spirit of the season: its story, and a ritual to take part in.
+          After the content, so the headline is read first. */}
+      <SeasonalRitual />
     </section>
   )
 }

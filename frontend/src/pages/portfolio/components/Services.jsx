@@ -2,6 +2,7 @@ import React, { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Workflow, ClipboardCheck, LayoutDashboard, ArrowRight } from 'lucide-react'
 import { useReveal } from '../../../hooks/useReveal'
+import EasterEgg from '../../../features/seasonal/components/EasterEgg'
 import './Services.css'
 
 // What a client can hire for. Each service links to the project that shows it,
@@ -56,6 +57,9 @@ export default function Services({ projects = [] }) {
       id="services"
       aria-labelledby="services-title"
     >
+      {/* Easter only: one of the three hidden eggs */}
+      <EasterEgg index={1} className="easter-egg--services" />
+
       <div className="services-inner">
         <div className="services-header">
           <span className="pv-section-eyebrow services-label">

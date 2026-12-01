@@ -17,6 +17,8 @@ import { getRelativeLuminance, mixHex, normalizeHex } from '../../../utils/color
 
 export const SCENE_W = 1600
 export const SCENE_H = 360
+// Where the sea meets the sky in the summer scene (scene units)
+export const SUMMER_SEA = 228
 
 /* ── Small helpers ── */
 
@@ -224,7 +226,7 @@ const SEASON_SCENES = {
   christmas: { sky: 'warm', land: [['mountains', 304, 200, 0.5], ['hills', 326, 96], ['hills', 340, 58]], trees: 'pine', snow: true, lights: true },
   spring: { sky: 'morning', land: [['hills', 300, 130], ['hills', 324, 96], ['hills', 340, 60]], trees: 'blossom' },
   easter: { sky: 'morning', land: [['hills', 302, 120], ['hills', 326, 86], ['hills', 342, 52]], trees: 'blossom' },
-  summer: { sky: 'sun', land: [['sea', 262], ['dunes', 340, 58], ['dunes', 352, 34]] },
+  summer: { sky: 'sun', land: [['sea', SUMMER_SEA], ['dunes', 346, 46], ['dunes', 356, 26]] },
   autumn: { sky: 'haze', land: [['hills', 296, 140], ['hills', 324, 100], ['hills', 340, 62]], trees: 'round' },
   fall: { sky: 'haze', land: [['hills', 296, 140], ['hills', 324, 100], ['hills', 340, 62]], trees: 'round' },
   thanksgiving: { sky: 'haze', land: [['hills', 300, 120], ['hills', 326, 86], ['hills', 342, 54]], trees: 'round', fields: true },
@@ -373,6 +375,16 @@ export function buildScene(season, colors = {}) {
       }
     }
 
+    // Halloween: five jack-o'-lanterns on the front hills, dark until the
+    // visitor's light finds them (kept to the middle so phones show them all,
+    // clear of the pause button in the bottom-left corner)
+    if (spec.sky === 'moon' && i === 2) {
+      layer.pumpkins = [0.37, 0.435, 0.5, 0.565, 0.63].map((f) => {
+        const x = f * SCENE_W
+        return [r1(x), r1(heightAt(points, x))]
+      })
+    }
+
     // Field rows on the front hills
     if (spec.fields && i === 2) {
       let d = ''
@@ -394,6 +406,8 @@ export function buildScene(season, colors = {}) {
     accent,
     sun: spec.sky === 'sun' ? { fill: mixHex(accent, 0.46, bg), glow: mixHex(accent, 0.62, bg) } : null,
     moon: spec.sky === 'moon' ? { fill: mixHex('#f4ead6', dark ? 0.86 : 0.5, bg), glow: mixHex('#f4ead6', 0.22, bg) } : null,
+    // The harvest moon of autumn and Thanksgiving: full, low and warm
+    harvestMoon: spec.sky === 'haze' ? { fill: mixHex('#f3d39a', dark ? 0.8 : 0.62, bg), glow: mixHex('#f3d39a', 0.3, bg) } : null,
     aurora: spec.sky === 'aurora' ? [mixHex(accent, 0.6, '#7ec8c2'), mixHex(accent, 0.55, '#9b8fd6')] : null,
     lightColor: mixHex('#ffd27a', dark ? 0.9 : 0.75, bg),
     layers,

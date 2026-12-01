@@ -1,6 +1,7 @@
 import React from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { safeHref } from '../../../utils/sanitize'
+import EasterEgg from '../../../features/seasonal/components/EasterEgg'
 import './Footer.css'
 
 const DEFAULT_SECTIONS = [
@@ -22,6 +23,8 @@ export default function Footer({ socialLinks, brandName = 'Portfolio', sections 
 
   return (
     <footer className="footer">
+      {/* Easter only: the last of the three hidden eggs */}
+      <EasterEgg index={2} className="easter-egg--footer" />
       <div className="footer-content">
         {validSocialLinks.length > 0 && (
           <div className="footer-section">

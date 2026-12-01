@@ -72,8 +72,8 @@ function Layer({ layer, index, scene }) {
               <stop offset="1" stopColor={scene.sun.glow} stopOpacity="0" />
             </radialGradient>
           </defs>
-          <circle cx="1080" cy={layer.sea.horizon} r="250" fill="url(#scene-sun-glow)" opacity="0.55" />
-          <circle cx="1080" cy={layer.sea.horizon} r="96" fill={scene.sun.fill} />
+          <circle cx="1300" cy={layer.sea.horizon} r="250" fill="url(#scene-sun-glow)" opacity="0.55" />
+          <circle cx="1300" cy={layer.sea.horizon} r="96" fill={scene.sun.fill} />
         </g>
       )}
 
@@ -83,7 +83,7 @@ function Layer({ layer, index, scene }) {
 
       {layer.sea && scene.sun && (
         <g className="hero-scene-shimmer" stroke={scene.sun.fill} strokeWidth="3" strokeLinecap="round">
-          {[[1030, 1130, 10], [1046, 1112, 22], [1006, 1150, 36], [1058, 1100, 52], [1020, 1138, 70]].map(([x0, x1, dy]) => (
+          {[[1250, 1350, 10], [1266, 1332, 22], [1226, 1370, 36], [1278, 1320, 52], [1240, 1358, 70]].map(([x0, x1, dy]) => (
             <line key={dy} x1={x0} x2={x1} y1={layer.sea.horizon + dy} y2={layer.sea.horizon + dy} />
           ))}
         </g>
@@ -112,6 +112,28 @@ function Layer({ layer, index, scene }) {
           strokeLinecap="round"
         />
       ))}
+
+      {layer.pumpkins && (
+        <g>
+          <defs>
+            <radialGradient id="scene-pumpkin-glow">
+              <stop offset="0" stopColor="#ffb54d" stopOpacity="0.75" />
+              <stop offset="1" stopColor="#ff8c2a" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          {layer.pumpkins.map(([x, y], k) => (
+            <g key={k} className="scene-pumpkin" transform={`translate(${x} ${y - 8})`}>
+              <circle className="scene-pumpkin-glow" r="34" fill="url(#scene-pumpkin-glow)" />
+              <ellipse className="scene-pumpkin-body" rx="15" ry="11" />
+              <path className="scene-pumpkin-stem" d="M-1.6 -10.5L1.6 -10.5L2.8 -16L-0.4 -16Z" />
+              <path
+                className="scene-pumpkin-face"
+                d="M-8.5 -2.5L-4 -6.5L-2.2 -1.2Z M8.5 -2.5L4 -6.5L2.2 -1.2Z M-8.5 2.6Q0 9.5 8.5 2.6L5 3.8L3.4 2.2L1.6 4.2L0 2.6L-1.6 4.2L-3.4 2.2L-5 3.8Z"
+              />
+            </g>
+          ))}
+        </g>
+      )}
 
       {layer.windows && (
         <g fill={scene.lightColor} className="hero-scene-windows">
@@ -245,6 +267,13 @@ export default function SeasonalScene() {
 
       {scene.moon && (
         <div className="hero-scene-moon" style={{ '--moon': scene.moon.fill, '--moon-glow': scene.moon.glow }} />
+      )}
+
+      {scene.harvestMoon && (
+        <div
+          className="hero-scene-harvest-moon"
+          style={{ '--moon': scene.harvestMoon.fill, '--moon-glow': scene.harvestMoon.glow }}
+        />
       )}
 
       {scene.sky === 'fireworks' && (
