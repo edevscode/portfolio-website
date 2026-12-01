@@ -1,7 +1,7 @@
 /* ── Section ── */
 .exp-section {
   padding: clamp(72px, 8vw, 100px) 24px;
-  background: var(--theme-bg);
+  background: transparent; /* page root paints --theme-bg */
 }
 
 .exp-container {

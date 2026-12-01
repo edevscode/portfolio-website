@@ -2,7 +2,7 @@
 .hero-section {
   position: relative;
   min-height: min(calc(100vh - 70px), 860px);
-  background: var(--theme-bg);
+  background: transparent; /* page root paints --theme-bg */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -38,27 +38,11 @@
   margin-bottom: 16px;
 }
 
-.hero-greeting {
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--theme-accent-text);
-  position: relative;
-  padding-left: 30px;
-}
-
-.hero-greeting::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: 20px;
-  height: 2px;
-  background: var(--theme-accent-text);
-  transform: translateY(-50%);
+.hero-eyebrow-name {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--theme-heading);
 }
 
 .hero-location {
@@ -85,22 +69,32 @@
   animation: hero-up 0.65s cubic-bezier(0.23,1,0.32,1) both;
 }
 
+/* The pitch as headline: a sentence, so a little smaller and balanced */
+.hero-name--pitch {
+  font-size: clamp(2.1rem, 4.4vw, 3.3rem);
+  line-height: 1.1;
+  max-width: 21ch;
+  margin-bottom: 18px;
+  text-wrap: balance;
+}
+
 .hero-role {
-  font-size: clamp(1.05rem, 2vw, 1.3rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  row-gap: 2px;
+  font-size: clamp(1.02rem, 1.8vw, 1.18rem);
   font-weight: 600;
   color: var(--theme-accent-text);
-  margin: 0 0 18px;
-  letter-spacing: -0.015em;
+  margin: 0 0 32px;
+  letter-spacing: -0.01em;
   animation: hero-up 0.65s 0.08s cubic-bezier(0.23,1,0.32,1) both;
 }
 
-.hero-tagline {
-  font-size: 15.5px;
+.hero-role-sep {
   color: var(--theme-text-muted);
-  line-height: 1.72;
-  margin: 0 0 32px;
-  max-width: 54ch;
-  animation: hero-up 0.65s 0.16s cubic-bezier(0.23,1,0.32,1) both;
+  font-weight: 700;
 }
 
 /* ── CTA buttons ── */
@@ -113,8 +107,7 @@
 }
 
 .hero-btn-primary,
-.hero-btn-secondary,
-.hero-btn-resume {
+.hero-btn-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -132,9 +125,7 @@
 
 .hero-btn-primary:focus-visible,
 .hero-btn-secondary:focus-visible,
-.hero-btn-resume:focus-visible,
-.hero-social-link:focus-visible,
-.hero-scroll:focus-visible {
+.hero-social-link:focus-visible {
   outline: 2px solid var(--accent-color);
   outline-offset: 3px;
 }
@@ -160,19 +151,6 @@
   border-color: var(--theme-heading);
   transform: translateY(-2px);
   opacity: 1;
-}
-
-.hero-btn-resume {
-  background: var(--theme-tint);
-  color: var(--theme-text);
-  border: 1.5px solid var(--theme-border);
-  padding: 13px 20px;
-}
-.hero-btn-resume:hover {
-  border-color: var(--theme-border-strong);
-  background: var(--theme-surface);
-  color: var(--theme-surface-text);
-  transform: translateY(-2px);
 }
 
 /* ── Quick social proof strip ── */
@@ -253,47 +231,10 @@
   background: color-mix(in srgb, var(--theme-surface) 80%, var(--accent-color) 20%);
 }
 
-/* ── Scroll indicator ── */
-.hero-scroll {
-  position: absolute;
-  bottom: 32px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2;
-}
-
-.hero-scroll-track {
-  display: block;
-  width: 24px;
-  height: 38px;
-  border: 2px solid var(--theme-border-strong);
-  border-radius: 12px;
-  position: relative;
-  overflow: hidden;
-}
-
-.hero-scroll-thumb {
-  display: block;
-  width: 4px;
-  height: 10px;
-  background: var(--theme-accent-text);
-  border-radius: 2px;
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  animation: hero-scroll-move 1.8s ease-in-out infinite;
-}
-
 /* ── Animations ── */
 @keyframes hero-up {
   from { opacity: 0; transform: translateY(22px); }
   to   { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes hero-scroll-move {
-  0%   { top: 4px; opacity: 1; }
-  80%  { top: 20px; opacity: 0; }
-  100% { top: 4px; opacity: 0; }
 }
 
 /* ── Responsive ── */
@@ -312,15 +253,11 @@
     justify-content: center;
   }
 
-  .hero-greeting {
-    padding-left: 0;
-  }
-  .hero-greeting::before { display: none; }
-
-  .hero-tagline {
+  .hero-name--pitch {
     margin-inline: auto;
   }
 
+  .hero-role,
   .hero-ctas,
   .hero-social-row {
     justify-content: center;
@@ -331,7 +268,7 @@
   }
 
   .hero-photo-wrap {
-    max-width: 260px;
+    max-width: 240px;
   }
 
   .hero-photo-backdrop {
@@ -354,11 +291,21 @@
   }
 
   .hero-photo-wrap {
-    max-width: 210px;
+    max-width: 168px;
   }
 
   .hero-name {
     letter-spacing: -0.025em;
+  }
+
+  /* One role per line instead of a "·" left dangling at a line end */
+  .hero-role {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .hero-role-sep {
+    display: none;
   }
 
   .hero-ctas {
@@ -367,13 +314,27 @@
   }
 
   .hero-btn-primary,
-  .hero-btn-secondary,
-  .hero-btn-resume {
+  .hero-btn-secondary {
     width: 100%;
     max-width: 300px;
   }
+}
 
-  .hero-scroll {
-    display: none;
+/* ── Seasonal landscape at the foot of the hero ── */
+/* Extra room at the bottom so the land sits under the content, not behind it */
+.hero-section.has-scene {
+  padding-bottom: clamp(186px, 15.5vw, 236px);
+}
+
+@media (max-width: 900px) {
+  /* Stacked: the season's caption follows the content in the flow */
+  .hero-section.has-scene {
+    flex-direction: column;
+    padding-bottom: clamp(150px, 34vw, 200px);
   }
+}
+
+/* The landscape's misty ground flows into the next section: no divider line */
+.hero-section.has-scene + section {
+  border-top-color: transparent;
 }

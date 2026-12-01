@@ -1,6 +1,6 @@
 .contact-section {
   padding: clamp(72px, 8vw, 100px) 0;
-  background: var(--theme-bg);
+  background: transparent; /* page root paints --theme-bg */
   position: relative;
 }
 
@@ -221,7 +221,24 @@ a.contact-info-row:not(.contact-info-row--email):hover {
   color: var(--theme-surface-muted);
 }
 
+.contact-optional {
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.contact-field select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 38px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+
 .contact-field input,
+.contact-field select,
 .contact-field textarea {
   width: 100%;
   padding: 11px 14px;
@@ -230,8 +247,8 @@ a.contact-info-row:not(.contact-info-row--email):hover {
   font-size: 14px;
   font-family: inherit;
   color: var(--theme-text);
-  background: var(--theme-bg);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  background-color: var(--theme-bg);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
   box-sizing: border-box;
   resize: vertical;
 }
@@ -242,10 +259,11 @@ a.contact-info-row:not(.contact-info-row--email):hover {
 }
 
 .contact-field input:focus,
+.contact-field select:focus,
 .contact-field textarea:focus {
   outline: none;
   border-color: var(--theme-accent-on-surface);
-  background: var(--theme-bg);
+  background-color: var(--theme-bg);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-accent-on-surface) 18%, transparent);
 }
 
@@ -372,6 +390,7 @@ a.contact-info-row:not(.contact-info-row--email):hover {
   .contact-section { padding: 56px 0 72px; }
   .contact-form-row { grid-template-columns: 1fr; }
   .contact-field input,
+  .contact-field select,
   .contact-field textarea { font-size: 16px; }
   .contact-submit { width: 100%; }
 }

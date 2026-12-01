@@ -89,7 +89,7 @@ const QUICK_ACTIONS = [
   { label: 'Edit Hero & About', subtitle: 'Profile, bio & CV',    icon: FileText,  path: '/admin/about' },
   { label: 'Manage Projects',   subtitle: 'Portfolio showcase',   icon: Briefcase, path: '/admin/projects' },
   { label: 'Open Inbox',        subtitle: 'Messages & links',     icon: Mail,      path: '/admin/messages' },
-  { label: 'Customize Themes',  subtitle: 'Colors & presets',     icon: Palette,   path: '/admin/themes' },
+  { label: 'Site Theme',        subtitle: 'Pick a look or go automatic', icon: Palette, path: '/admin/themes' },
 ]
 
 export default function DashboardHome() {

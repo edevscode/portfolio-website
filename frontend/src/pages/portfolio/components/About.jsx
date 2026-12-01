@@ -91,7 +91,7 @@ export default function About({
           <div className="about-lead">
             <div className="about-heading">
               <span className="pv-section-eyebrow about-label">
-                <span className="pv-section-eyebrow-num">03</span>
+                <span className="pv-section-eyebrow-num">04</span>
                 <span>About</span>
               </span>
               <h2 className="about-title">Who I Am</h2>

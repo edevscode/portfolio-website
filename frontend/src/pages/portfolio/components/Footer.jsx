@@ -1,6 +1,7 @@
 import React from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { safeHref } from '../../../utils/sanitize'
+import EasterEgg from '../../../features/seasonal/components/EasterEgg'
 import './Footer.css'
 
 const DEFAULT_SECTIONS = [
@@ -17,10 +18,13 @@ export default function Footer({ socialLinks, brandName = 'Portfolio', sections 
   const location = useLocation()
   const currentYear = new Date().getFullYear()
   const isHome = location.pathname === '/'
-  const validSocialLinks = (socialLinks || []).filter((link) => safeHref(link.url))
+  // Links switched off in the admin stay off here too, as in the hero and contact sections
+  const validSocialLinks = (socialLinks || []).filter((link) => link.is_visible !== false && safeHref(link.url))
 
   return (
     <footer className="footer">
+      {/* Easter only: the last of the three hidden eggs */}
+      <EasterEgg index={2} className="easter-egg--footer" />
       <div className="footer-content">
         {validSocialLinks.length > 0 && (
           <div className="footer-section">

@@ -54,7 +54,22 @@ function PlatformIcon({ platform, size = 18 }) {
   )
 }
 
-const EMPTY = { name: '', email: '', subject: '', message: '' }
+const EMPTY = { name: '', email: '', subject: '', timeline: '', message: '' }
+
+// Stored as the message subject, so an enquiry is sorted at a glance.
+const NEEDS = [
+  'Automate a workflow',
+  'Build a web or mobile app',
+  'Fix or extend an existing automation',
+  'Something else',
+]
+
+const TIMELINES = [
+  'As soon as possible',
+  'Within a month',
+  'In 1–3 months',
+  'Just exploring',
+]
 
 export default function Contact({ about, socialLinks }) {
   const { config: seasonConfig } = useSeasonContext()
@@ -103,8 +118,14 @@ export default function Contact({ about, socialLinks }) {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setStatus('sending')
+    // The messages table has no timeline column; it travels at the top of the message.
+    const { timeline, ...rest } = formData
+    const payload = {
+      ...rest,
+      message: timeline ? `Timeline: ${timeline}\n\n${rest.message}` : rest.message,
+    }
     try {
-      await apiService.createContact(formData)
+      await apiService.createContact(payload)
       setStatus('success')
       setFormData(EMPTY)
     } catch {
@@ -126,12 +147,12 @@ export default function Contact({ about, socialLinks }) {
         {/* Heading */}
         <div className="contact-heading">
           <span className="pv-section-eyebrow contact-label">
-            <span className="pv-section-eyebrow-num">06</span>
+            <span className="pv-section-eyebrow-num">07</span>
             <span>Contact</span>
           </span>
           <h2 className="contact-title">Let&apos;s Work Together</h2>
           <p className="contact-subtitle">
-            Have a project, role, or collaboration in mind? Send a message or copy my email directly.
+            Tell me what you&apos;d like to automate or build. A few lines is plenty to start, or copy my email and write directly.
           </p>
         </div>
 
@@ -210,7 +231,7 @@ export default function Contact({ about, socialLinks }) {
           </div>
 
           {/* Right: form */}
-          <div className="contact-form-wrap">
+          <div className="contact-form-wrap" data-seasonal-surface="">
             {status === 'success' ? (
               <div className="contact-success">
                 <div className="contact-success-icon">
@@ -255,18 +276,32 @@ export default function Contact({ about, socialLinks }) {
                     />
                   </div>
                 </div>
-                <div className="contact-field">
-                  <label htmlFor="cf-subject">Subject</label>
-                  <input
-                    id="cf-subject"
-                    type="text"
-                    name="subject"
-                    value={formData.subject}
-                    onChange={handleChange}
-                    placeholder="What's this about?"
-                    maxLength={300}
-                    required
-                  />
+                <div className="contact-form-row">
+                  <div className="contact-field">
+                    <label htmlFor="cf-subject">What do you need?</label>
+                    <select
+                      id="cf-subject"
+                      name="subject"
+                      value={formData.subject}
+                      onChange={handleChange}
+                      required
+                    >
+                      <option value="" disabled>Choose one</option>
+                      {NEEDS.map((need) => <option key={need} value={need}>{need}</option>)}
+                    </select>
+                  </div>
+                  <div className="contact-field">
+                    <label htmlFor="cf-timeline">Timeline <span className="contact-optional">(optional)</span></label>
+                    <select
+                      id="cf-timeline"
+                      name="timeline"
+                      value={formData.timeline}
+                      onChange={handleChange}
+                    >
+                      <option value="">Not sure yet</option>
+                      {TIMELINES.map((t) => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  </div>
                 </div>
                 <div className="contact-field">
                   <label htmlFor="cf-message">Message</label>
@@ -275,9 +310,9 @@ export default function Contact({ about, socialLinks }) {
                     name="message"
                     value={formData.message}
                     onChange={handleChange}
-                    placeholder="Tell me about your project or question…"
+                    placeholder="Which tools do you use today, and what should happen automatically?"
                     rows={5}
-                    maxLength={5000}
+                    maxLength={4900}
                     required
                   />
                 </div>

@@ -1,0 +1,341 @@
+/**
+ * SEASONAL SCENE (hero landscape)
+ *
+ * z-index -2 inside the hero: the hero isn't a stacking context, so the scene
+ * paints in the page root's own context, under the particle canvas (-1) and
+ * under all content. The hero clips it (overflow: hidden).
+ */
+
+.hero-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Sky: clear at the top, a faint tint of the season's light towards the horizon */
+.hero-scene-sky {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    transparent 30%,
+    var(--horizon) 76%,
+    var(--horizon) 100%
+  );
+  animation: scene-fade 1.6s ease-out both;
+}
+
+/* ── Land ── */
+
+.hero-scene-layer {
+  position: absolute;
+  left: -3%;
+  bottom: 0;
+  width: 106%;
+  height: clamp(180px, 25vw, 360px);
+  overflow: visible;
+  transform: translate3d(
+    calc(var(--px, 0) * var(--depth) * -24px),
+    calc(var(--sy, 0) * var(--depth) * 0.24px),
+    0
+  );
+  will-change: transform;
+  animation: scene-rise 1.5s cubic-bezier(0.16, 0.84, 0.3, 1) both;
+  animation-delay: calc(var(--i) * 160ms + 100ms);
+}
+
+/* Soft ground mist: the land fades into the page below */
+.hero-scene-mist {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: clamp(56px, 7vw, 110px);
+  background: linear-gradient(to bottom, transparent, var(--theme-bg) 92%);
+}
+
+@keyframes scene-rise {
+  from { translate: 0 48px; opacity: 0; }
+  to { translate: 0 0; opacity: 1; }
+}
+
+@keyframes scene-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ── Sky: stars ── */
+
+.hero-scene-stars {
+  position: absolute;
+  inset: 0;
+  animation: scene-fade 2s ease-out both;
+}
+
+.hero-scene-star {
+  position: absolute;
+  border-radius: 50%;
+  background: #ffffff;
+  opacity: 0.55;
+}
+
+.hero-scene:not(.is-night) .hero-scene-star {
+  opacity: 0.35;
+}
+
+.hero-scene-twinkle {
+  animation: scene-twinkle 3.6s ease-in-out infinite;
+}
+
+@keyframes scene-twinkle {
+  0%, 100% { opacity: 0.18; }
+  50% { opacity: 0.85; }
+}
+
+/* ── Sky: aurora (winter) ── */
+
+.hero-scene-aurora {
+  position: absolute;
+  left: -5%;
+  top: -4%;
+  width: 110%;
+  height: 40%;
+  opacity: 0.1;
+  filter: blur(22px);
+  animation: scene-fade 3s ease-out both;
+}
+
+.hero-scene-ribbon {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: aurora-drift 22s ease-in-out infinite alternate;
+}
+
+.hero-scene-ribbon--2 {
+  animation-duration: 28s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes aurora-drift {
+  from { transform: translateX(-3%) scaleY(0.9); opacity: 0.7; }
+  to { transform: translateX(3%) scaleY(1.12); opacity: 1; }
+}
+
+/* ── Sky: moon (Halloween) ── */
+
+/* Above the space between the headline and the photo */
+.hero-scene-moon {
+  position: absolute;
+  top: 5%;
+  right: 42%;
+  width: clamp(56px, 7vw, 96px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 36%, #ffffff 0%, var(--moon) 46%, var(--moon) 100%);
+  box-shadow: 0 0 60px 18px var(--moon-glow), 0 0 160px 60px var(--moon-glow);
+  opacity: 0.85;
+  animation: scene-fade 2.4s ease-out both;
+}
+
+/* ── Sky: fireworks (New Year) ── */
+
+.hero-scene-fireworks {
+  position: absolute;
+  inset: 0 0 30% 0;
+  width: 100%;
+  height: 70%;
+}
+
+.hero-scene-burst {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: firework-bloom 6.4s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+}
+
+@keyframes firework-bloom {
+  0% { transform: scale(0.35); opacity: 0; }
+  8% { opacity: 0.55; }
+  30% { transform: scale(1); opacity: 0.3; }
+  45%, 100% { transform: scale(1.08); opacity: 0; }
+}
+
+/* ── Sky: lanterns (Chinese New Year) ── */
+
+.hero-scene-lanterns {
+  position: absolute;
+  inset: 0;
+}
+
+.hero-scene-lantern {
+  position: absolute;
+  bottom: 14%;
+  width: 16px;
+  height: 20px;
+  border-radius: 6px 6px 7px 7px;
+  background: radial-gradient(circle at 50% 70%, #fff3cf 0%, var(--scene-light) 55%, color-mix(in srgb, var(--scene-light) 70%, #b5452f) 100%);
+  box-shadow: 0 0 18px 6px color-mix(in srgb, var(--scene-light) 60%, transparent), 0 0 46px 14px color-mix(in srgb, var(--scene-light) 22%, transparent);
+  opacity: 0;
+  animation: lantern-rise 24s linear infinite;
+}
+
+@keyframes lantern-rise {
+  0% { transform: translate(0, 0) scale(1); opacity: 0; }
+  8% { opacity: 0.85; }
+  50% { transform: translate(var(--sway), -32vh) scale(0.8); }
+  85% { opacity: 0.55; }
+  100% { transform: translate(calc(var(--sway) * -0.5), -62vh) scale(0.55); opacity: 0; }
+}
+
+/* ── Details in the land ── */
+
+.hero-scene-light {
+  animation: scene-twinkle 3s ease-in-out infinite;
+}
+
+.hero-scene-shimmer line {
+  opacity: 0.55;
+  animation: scene-shimmer 4.2s ease-in-out infinite;
+}
+
+.hero-scene-shimmer line:nth-child(2n) {
+  animation-delay: 1.4s;
+}
+
+@keyframes scene-shimmer {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 0.7; }
+}
+
+/* ── Quiet modes ── */
+
+/* Visitor paused the effects: the scene holds still */
+.hero-scene.is-still *,
+.hero-scene.is-still {
+  animation-play-state: paused !important;
+}
+
+.hero-scene.no-motion .hero-scene-layer {
+  transform: none;
+}
+
+.hero-scene.no-motion *,
+.hero-scene.no-motion {
+  animation: none !important;
+}
+
+.hero-scene.no-motion .hero-scene-lantern,
+.hero-scene.no-motion .hero-scene-burst {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-scene *,
+  .hero-scene {
+    animation: none !important;
+  }
+
+  .hero-scene-layer {
+    transform: none;
+  }
+
+  .hero-scene-lantern,
+  .hero-scene-burst {
+    display: none;
+  }
+}
+
+@media print {
+  .hero-scene {
+    display: none;
+  }
+}
+
+/* On narrow screens the hero is tall and the sky small: no aurora there */
+@media (max-width: 900px) {
+  .hero-scene-aurora {
+    display: none;
+  }
+
+  /* The hero is taller than the screen here, so the land is only reached
+     by scrolling; scroll parallax would slide the near hills (and the
+     Halloween lanterns on them) out past the hero's foot. Keep them put. */
+  .hero-scene-layer {
+    transform: translate3d(calc(var(--px, 0) * var(--depth) * -24px), 0, 0);
+  }
+}
+
+/* ── Halloween: jack-o'-lanterns, dark until the visitor's light finds them ── */
+
+.scene-pumpkin-body {
+  fill: #2a2030;
+  transition: fill 0.7s ease;
+}
+
+.scene-pumpkin-stem {
+  fill: #1c1622;
+  transition: fill 0.7s ease;
+}
+
+.scene-pumpkin-face {
+  fill: #120d16;
+  transition: fill 0.5s ease;
+}
+
+.scene-pumpkin-glow {
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+
+.scene-pumpkin.is-lit .scene-pumpkin-body {
+  fill: #b9622b;
+}
+
+.scene-pumpkin.is-lit .scene-pumpkin-stem {
+  fill: #4f6b3a;
+}
+
+.scene-pumpkin.is-lit .scene-pumpkin-face {
+  fill: #ffd27a;
+}
+
+.scene-pumpkin.is-lit .scene-pumpkin-glow {
+  opacity: 1;
+  animation: pumpkin-flicker 2.6s ease-in-out infinite;
+}
+
+@keyframes pumpkin-flicker {
+  0%, 100% { opacity: 0.85; }
+  45% { opacity: 1; }
+  60% { opacity: 0.7; }
+}
+
+/* ── Autumn: the harvest moon rises over the hills ── */
+
+.hero-scene-harvest-moon {
+  position: absolute;
+  top: 11%;
+  right: 41%;
+  width: clamp(70px, 8vw, 118px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 38%, color-mix(in srgb, var(--moon) 55%, #ffffff) 0%, var(--moon) 55%, var(--moon) 100%);
+  box-shadow: 0 0 70px 26px var(--moon-glow), 0 0 180px 70px color-mix(in srgb, var(--moon-glow) 55%, transparent);
+  opacity: 0.92;
+  animation: moon-rise 5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes moon-rise {
+  from { transform: translateY(90px); opacity: 0; }
+  to { transform: translateY(0); opacity: 0.92; }
+}
+
+@media (max-width: 900px) {
+  .hero-scene-harvest-moon {
+    right: 8%;
+    top: 4%;
+  }
+}

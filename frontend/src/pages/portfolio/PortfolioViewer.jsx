@@ -4,10 +4,10 @@ import { apiService, API_BASE_URL } from '../../services/apiService'
 import { cache, CACHE_KEYS, CACHE_TTL } from '../../services/cache'
 import { useTheme } from '../../context/ThemeContext'
 import { useSeasonContext } from '../../context/useSeasonContext'
-import { SeasonalBackground } from '../../features/seasonal/components/SeasonalEffects'
-import { SeasonalDecorations } from '../../features/seasonal/components/SeasonalDecorations'
+import SeasonalLayer, { SeasonalEffectsToggle } from '../../features/seasonal/components/SeasonalLayer'
 import Navigation from './components/Navigation'
 import Hero from './components/Hero'
+import Services from './components/Services'
 import About from './components/About'
 import Projects from './components/Projects'
 import Skills from './components/Skills'
@@ -16,6 +16,7 @@ import Certificates from './components/Certificates'
 import Contact from './components/Contact'
 import Footer from './components/Footer'
 import ResumeViewer from './components/ResumeViewer'
+import { formatRole } from '../../utils/text'
 import './PortfolioViewer.css'
 import '../../features/seasonal/styles/seasonal.css'
 import '../../features/seasonal/styles/seasonal-decorations.css'
@@ -60,17 +61,7 @@ export default function PortfolioViewer() {
   const prefetchedRef = useRef(new Set())
   const location = useLocation()
   const { theme, refreshTheme } = useTheme()
-  const { config: seasonConfig, setSeason } = useSeasonContext()
-
-  // Determine if an admin theme is active (has season property matching a theme name, not auto-detected)
-  const isAdminThemeActive = theme && theme.is_active === true
-
-  // Update the season context to match the active theme's season if one is set
-  useEffect(() => {
-    if (isAdminThemeActive && theme?.season) {
-      setSeason(theme.season)
-    }
-  }, [isAdminThemeActive, theme?.season, setSeason])
+  const { config: seasonConfig } = useSeasonContext()
 
   const colors = theme ? {
     primary: theme.primary_color || seasonConfig?.colors?.primary || '#1a472a',
@@ -174,9 +165,10 @@ export default function PortfolioViewer() {
     }
   }, [portfolio?.about?.resume_file])
 
+  // Every section, for the footer
   const availableSections = useMemo(() => {
-    const items = [{ id: 'hero', label: 'Home' }]
-    if (portfolio?.projects?.length) items.push({ id: 'projects', label: 'Projects' })
+    const items = [{ id: 'hero', label: 'Home' }, { id: 'services', label: 'Services' }]
+    if (portfolio?.projects?.length) items.push({ id: 'projects', label: 'Work' })
     if (portfolio?.experiences?.length) items.push({ id: 'experience', label: 'Experience' })
     items.push({ id: 'about', label: 'About' })
     if (portfolio?.skills?.length) items.push({ id: 'skills', label: 'Skills' })
@@ -185,9 +177,20 @@ export default function PortfolioViewer() {
     return items
   }, [portfolio])
 
+  // The top bar keeps to what a client needs; contact is the highlighted button
+  const navSections = useMemo(() => {
+    const items = []
+    if (portfolio?.projects?.length) items.push({ id: 'projects', label: 'Work' })
+    items.push({ id: 'services', label: 'Services' })
+    if (portfolio?.experiences?.length) items.push({ id: 'experience', label: 'Experience' })
+    items.push({ id: 'about', label: 'About' })
+    items.push({ id: 'contact', label: "Let's talk", cta: true })
+    return items
+  }, [portfolio])
+
   useEffect(() => {
     const name = portfolio?.about?.hero_name?.trim() || 'Eron Dave Geronimo'
-    const role = portfolio?.about?.hero_role?.trim()
+    const role = formatRole(portfolio?.about?.hero_role)
     document.title = role ? `${name} — ${role}` : `${name} — Portfolio`
   }, [portfolio?.about?.hero_name, portfolio?.about?.hero_role])
 
@@ -212,19 +215,16 @@ export default function PortfolioViewer() {
       color: 'var(--theme-text)',
       transition: 'background-color 0.3s ease, color 0.3s ease'
     }}>
-      {/* Seasonal decorative elements (corners and edges) */}
-      <SeasonalDecorations />
+      {/* Seasonal decorations and particles, behind the content */}
+      <SeasonalLayer themeColors={colors} scenery />
 
-      {/* Seasonal background effects - always show seasonal elements with theme colors */}
-      <SeasonalBackground showParticles={true} themeColors={colors} />
-
-      <Navigation brandName={brandName} sections={availableSections} />
-      <Hero
-        about={portfolio?.about}
-        socialLinks={portfolio?.social_links}
-        hasResume={Boolean(resumeFileUrl)}
-        onOpenResume={() => setShowResume(true)}
+      <Navigation
+        brandName={brandName}
+        sections={navSections}
+        onOpenResume={resumeFileUrl ? () => setShowResume(true) : null}
       />
+      <Hero about={portfolio?.about} socialLinks={portfolio?.social_links} />
+      <Services projects={portfolio?.projects} />
       <Projects projects={portfolio?.projects} />
       <Experience experiences={portfolio?.experiences} />
       <About
@@ -237,6 +237,7 @@ export default function PortfolioViewer() {
       <Certificates certificates={portfolio?.certificates} />
       <Contact about={portfolio?.about} socialLinks={portfolio?.social_links} />
       <Footer socialLinks={portfolio?.social_links} brandName={brandName} sections={availableSections} />
+      <SeasonalEffectsToggle />
 
       {showResume && resumeFileUrl && (
         <ResumeViewer

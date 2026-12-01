@@ -2,9 +2,12 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { apiService } from '../services/apiService'
 import { safeHexColor, safeHref } from '../utils/sanitize'
 import { resolveThemeTokens } from '../utils/color'
+import { previewEntryFromLocation, withCatalogLook } from '../features/seasonal/config/themeCatalog'
 
 const ALLOWED_ANIMATIONS = new Set(['none', 'fade', 'slide', 'bounce', 'glow', 'float', 'pulse', 'gradient'])
-const ALLOWED_PARTICLES = new Set(['none', 'snow', 'leaves', 'stars'])
+const ALLOWED_PARTICLES = new Set([
+  'none', 'seasonal', 'snow', 'leaves', 'petals', 'hearts', 'confetti', 'fireflies', 'embers', 'stars', 'sparkles',
+])
 const ALLOWED_CARD_STYLES = new Set(['flat', 'elevated', 'outlined'])
 
 const ThemeContext = createContext()
@@ -54,13 +57,25 @@ export default function ThemeProvider({ children }) {
   }, [])
 
   const fetchTheme = async () => {
+    // Admin "Preview": show a ready-made look in this tab only, without
+    // changing what the site shows everyone else
+    const preview = previewEntryFromLocation()
+    if (preview) {
+      const previewTheme = { ...preview, id: `preview-${preview.slug}`, is_active: true, is_preview: true }
+      setTheme(previewTheme)
+      applyTheme(previewTheme)
+      setLoading(false)
+      return
+    }
+
     try {
       const response = await apiService.getCurrentTheme()
-      const themeData = response.data
-      
+      // The saved theme says which look is on; the catalog says how it looks
+      const themeData = withCatalogLook(response.data)
+
       // Mark whether this is an explicitly set active theme
       themeData.is_active = themeData.is_active === true
-      
+
       setTheme(themeData)
       applyTheme(themeData)
     } catch (error) {
@@ -193,7 +208,9 @@ export default function ThemeProvider({ children }) {
     
     // Apply theme-specific animations/styles
     applyThemeAnimations(safeTheme)
-    applyParticleEffects(safeTheme)
+    // Particles are drawn by the portfolio's seasonal canvas, which reads
+    // use_particles/particle_type itself and stays behind page content.
+    removeParticles()
   }
 
   const applyThemeAnimations = (themeData) => {
@@ -262,93 +279,6 @@ export default function ThemeProvider({ children }) {
       }`,
     }
     return keyframes[animationType] || keyframes.none
-  }
-
-  const applyParticleEffects = (themeData) => {
-    if (!themeData.use_particles || !ALLOWED_PARTICLES.has(themeData.particle_type) || themeData.particle_type === 'none') {
-      removeParticles()
-      return
-    }
-
-    let container = document.getElementById('theme-particles')
-    if (!container) {
-      container = document.createElement('div')
-      container.id = 'theme-particles'
-      container.style.position = 'fixed'
-      container.style.top = '0'
-      container.style.left = '0'
-      container.style.width = '100%'
-      container.style.height = '100%'
-      container.style.pointerEvents = 'none'
-      container.style.overflow = 'hidden'
-      container.style.zIndex = '1'
-      document.body.insertBefore(container, document.body.firstChild)
-    }
-
-    container.replaceChildren()
-
-    const particleType = themeData.particle_type
-    const particleColor = safeHexColor(themeData.primary_color, '#000000')
-    const particleCount = 30
-    const cssRules = []
-
-    for (let i = 0; i < particleCount; i++) {
-      const rule = createParticle(container, particleType, particleColor, i)
-      if (rule) cssRules.push(rule)
-    }
-
-    let styleTag = document.getElementById('theme-particle-styles')
-    if (!styleTag) {
-      styleTag = document.createElement('style')
-      styleTag.id = 'theme-particle-styles'
-      document.head.appendChild(styleTag)
-    }
-    styleTag.textContent = cssRules.join('\n')
-  }
-
-  const createParticle = (container, type, color, index) => {
-    const particle = document.createElement('div')
-    particle.style.position = 'absolute'
-    particle.style.pointerEvents = 'none'
-
-    const size = Math.random() * 4 + 2
-    const left = Math.random() * 100
-    const duration = Math.random() * 10 + 10
-
-    const dot = document.createElement('div')
-    dot.style.width = `${size}px`
-    dot.style.height = `${size}px`
-    dot.style.background = color
-    dot.style.borderRadius = '50%'
-    dot.style.opacity = '0.6'
-    dot.style.animation = `particle-${type}-${index} ${duration}s linear infinite`
-    particle.appendChild(dot)
-    container.appendChild(particle)
-
-    if (type === 'snow') {
-      return `@keyframes particle-${type}-${index} {
-        0% { top: -10px; left: ${left}%; opacity: 0; }
-        10% { opacity: 0.8; }
-        90% { opacity: 0.8; }
-        100% { top: 100vh; left: calc(${left}% + ${(Math.random() - 0.5) * 50}px); opacity: 0; }
-      }`
-    }
-    if (type === 'leaves') {
-      return `@keyframes particle-${type}-${index} {
-        0% { top: -10px; left: ${left}%; transform: rotate(0deg); opacity: 0; }
-        10% { opacity: 0.8; }
-        90% { opacity: 0.8; }
-        100% { top: 100vh; left: calc(${left}% + ${(Math.random() - 0.5) * 100}px); transform: rotate(360deg); opacity: 0; }
-      }`
-    }
-    if (type === 'stars') {
-      return `@keyframes particle-${type}-${index} {
-        0% { opacity: 0; }
-        50% { opacity: 1; }
-        100% { opacity: 0; }
-      }`
-    }
-    return ''
   }
 
   const removeParticles = () => {

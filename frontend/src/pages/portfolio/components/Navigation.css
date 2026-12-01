@@ -89,7 +89,91 @@
   width: 100%;
 }
 
+.nav-menu {
+  align-items: center;
+}
+
+/* Resume (outlined) and the contact call-to-action (filled) close the menu */
+.nav-resume,
+.nav-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-family: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.nav-resume {
+  background: none;
+  border: 1px solid var(--theme-on-primary-border);
+  font-size: 14px;
+}
+
+.nav-resume:hover {
+  border-color: var(--theme-on-primary);
+  background: color-mix(in srgb, var(--theme-on-primary) 10%, transparent);
+}
+
+.nav-cta {
+  background: var(--accent-color);
+  color: var(--theme-on-accent);
+  border: 1px solid transparent;
+  font-weight: 700;
+}
+
+.nav-cta:hover {
+  transform: translateY(-1px);
+}
+
+.nav-resume::after,
+.nav-cta::after {
+  display: none;
+}
+
+.nav-resume:focus-visible,
+.nav-cta:focus-visible {
+  outline: 2px solid var(--theme-on-primary);
+  outline-offset: 3px;
+}
+
+.nav-item--resume {
+  margin-left: clamp(0px, 1vw, 8px);
+}
+
 @media (max-width: 768px) {
+  .nav-menu {
+    align-items: stretch;
+  }
+
+  .nav-item--resume {
+    margin-left: 0;
+  }
+
+  .nav-resume,
+  .nav-cta {
+    width: 100%;
+    border: none;
+    border-radius: 0;
+    padding: 16px 24px;
+    font-size: 16px;
+    text-align: left;
+  }
+
+  .nav-cta {
+    color: var(--theme-on-accent);
+  }
+
+  /* Beats the generic .nav-link block layout below, keeping icon and label apart */
+  .nav-menu .nav-resume {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
   .nav-toggle {
     display: flex;
     align-items: center;
