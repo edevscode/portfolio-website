@@ -18,6 +18,7 @@ import Footer from './components/Footer'
 import ResumeViewer from './components/ResumeViewer'
 import { formatRole } from '../../utils/text'
 import { DEFAULT_SERVICES } from '../../utils/serviceIcons'
+import { warmProjectMedia } from '../../utils/media'
 import './PortfolioViewer.css'
 import '../../features/seasonal/styles/seasonal.css'
 import '../../features/seasonal/styles/seasonal-decorations.css'
@@ -60,6 +61,7 @@ export default function PortfolioViewer() {
   const [loading, setLoading] = useState(true)
   const [showResume, setShowResume] = useState(false)
   const prefetchedRef = useRef(new Set())
+  const warmedMediaRef = useRef(new Set())
   const location = useLocation()
   const { theme, refreshTheme } = useTheme()
   const { config: seasonConfig } = useSeasonContext()
@@ -116,7 +118,7 @@ export default function PortfolioViewer() {
     }
   }
 
-  // After portfolio loads, prefetch every project detail during browser idle time
+  // After portfolio loads, prefetch uncached project JSON and warm top project media during browser idle time
   useEffect(() => {
     const projects = portfolio?.projects
     if (!projects?.length) return
@@ -125,12 +127,23 @@ export default function PortfolioViewer() {
       const slug = String(p.slug || p.id)
       return slug && !cache.has(CACHE_KEYS.project(slug)) && !prefetchedRef.current.has(slug)
     })
-    if (!toPrefetch.length) return
+    const topToWarm = projects
+      .slice(0, 2)
+      .filter(p => {
+        const key = String(p.slug || p.id)
+        return key && !warmedMediaRef.current.has(key)
+      })
+    if (!toPrefetch.length && !topToWarm.length) return
 
     let handle
     const useIdle = typeof requestIdleCallback === 'function'
 
     const prefetchAll = () => {
+      for (const project of topToWarm) {
+        const key = String(project.slug || project.id)
+        warmedMediaRef.current.add(key)
+        warmProjectMedia(project)
+      }
       for (const project of toPrefetch) {
         const slug = String(project.slug || project.id)
         prefetchedRef.current.add(slug)

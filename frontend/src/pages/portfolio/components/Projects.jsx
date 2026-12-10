@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { safeHref } from '../../../utils/sanitize'
-import { cloudinaryImage, cloudinarySrcSet, resolveMediaUrl } from '../../../utils/media'
+import { cloudinaryImage, cloudinarySrcSet, resolveMediaUrl, warmProjectMedia } from '../../../utils/media'
 import { previewText } from '../../../utils/text'
 import { useReveal } from '../../../hooks/useReveal'
 import './Projects.css'
@@ -31,7 +31,7 @@ const CARD_WIDTHS = [480, 720, 960, 1280]
 
 // ── Project card ──────────────────────────────────────────────────────────────
 
-function ProjectCard({ project, spotlight = false, showFeaturedTag = false }) {
+function ProjectCard({ project, spotlight = false, eager = false, showFeaturedTag = false }) {
   const [isPortrait, setIsPortrait] = useState(false)
   const isLocal = project.project_type === 'local'
   const badgeLabel = TYPE_BADGE_LABELS[project.project_type] || 'Project'
@@ -39,6 +39,7 @@ function ProjectCard({ project, spotlight = false, showFeaturedTag = false }) {
   const desc = previewText(project.description)
   const thumbnail = resolveMediaUrl(project.thumbnail)
   const thumbSrc = cloudinaryImage(thumbnail, { width: spotlight ? 960 : 720 })
+  const backdropSrc = isPortrait && thumbnail ? cloudinaryImage(thumbnail, { width: 80 }) : ''
   const thumbSrcSet = cloudinarySrcSet(thumbnail, CARD_WIDTHS)
   const thumbSizes = spotlight
     ? '(max-width: 900px) 100vw, 620px'
@@ -46,6 +47,8 @@ function ProjectCard({ project, spotlight = false, showFeaturedTag = false }) {
 
   const liveUrl = safeHref(project.url)
   const githubUrl = safeHref(project.github_url)
+
+  const handleWarm = () => warmProjectMedia(project)
 
   // Phone screenshots are much taller than the 16:10 frame; show them whole
   // over a blurred copy instead of cropping off most of the screen.
@@ -55,7 +58,11 @@ function ProjectCard({ project, spotlight = false, showFeaturedTag = false }) {
   }
 
   return (
-    <article className={`pcard${spotlight ? ' pcard--spotlight' : ''}`}>
+    <article
+      className={`pcard${spotlight ? ' pcard--spotlight' : ''}`}
+      onMouseEnter={handleWarm}
+      onFocus={handleWarm}
+    >
       {/* ── Unobstructed screenshot frame ── */}
       <Link
         to={detailPath}
@@ -65,8 +72,14 @@ function ProjectCard({ project, spotlight = false, showFeaturedTag = false }) {
         <div className={`pcard-media${isPortrait ? ' pcard-media--portrait' : ''}`}>
           {thumbnail ? (
             <>
-              {isPortrait && (
-                <img src={thumbSrc} alt="" aria-hidden="true" className="pcard-img-backdrop" />
+              {isPortrait && backdropSrc && (
+                <img
+                  src={backdropSrc}
+                  alt=""
+                  aria-hidden="true"
+                  className="pcard-img-backdrop"
+                  decoding="async"
+                />
               )}
               <img
                 src={thumbSrc}
@@ -74,7 +87,7 @@ function ProjectCard({ project, spotlight = false, showFeaturedTag = false }) {
                 sizes={thumbSrcSet ? thumbSizes : undefined}
                 alt={project.title}
                 className="pcard-img"
-                loading="lazy"
+                loading={eager ? 'eager' : 'lazy'}
                 decoding="async"
                 onLoad={handleThumbLoad}
               />
@@ -245,11 +258,12 @@ export default function Projects({ projects }) {
         {/* Featured spotlight cards */}
         {spotlightProjects.length > 0 && (
           <div className="projects-spotlight-list">
-            {spotlightProjects.map((project) => (
+            {spotlightProjects.map((project, idx) => (
               <ProjectCard
                 key={project.id}
                 project={project}
                 spotlight
+                eager={idx < 2}
                 showFeaturedTag={Boolean(project.is_featured && featuredSubset.length < filtered.length)}
               />
             ))}
@@ -259,10 +273,11 @@ export default function Projects({ projects }) {
         {/* Standard project grid */}
         {gridProjects.length > 0 && (
           <div className="projects-grid">
-            {gridProjects.map((project) => (
+            {gridProjects.map((project, idx) => (
               <ProjectCard
                 key={project.id}
                 project={project}
+                eager={spotlightProjects.length === 0 && idx < 2}
                 showFeaturedTag={Boolean(project.is_featured && featuredSubset.length < filtered.length)}
               />
             ))}

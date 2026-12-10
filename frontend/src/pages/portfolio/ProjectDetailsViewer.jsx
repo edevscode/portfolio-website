@@ -1,10 +1,26 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react'
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { Link, useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, ExternalLink, Maximize2, Mail } from 'lucide-react'
 import { apiService } from '../../services/apiService'
 import { cache, CACHE_KEYS, CACHE_TTL } from '../../services/cache'
 import { safeHref } from '../../utils/sanitize'
-import { cloudinaryImage, resolveMediaUrl } from '../../utils/media'
+import {
+  cloudinaryImage,
+  cloudinarySrcSet,
+  cloudinaryVideo,
+  cloudinaryVideoPoster,
+  preloadImage,
+  resolveMediaUrl,
+  warmProjectMedia,
+  PROJECT_COVER_WIDTHS,
+  PROJECT_COVER_SIZES,
+  GALLERY_HERO_WIDTHS,
+  GALLERY_HERO_SIZES,
+  GALLERY_CELL_WIDTHS,
+  GALLERY_CELL_SIZES,
+  LIGHTBOX_WIDTHS,
+  LIGHTBOX_SIZES,
+} from '../../utils/media'
 import { useTheme } from '../../context/ThemeContext'
 import { useSeasonContext } from '../../context/useSeasonContext'
 import SeasonalLayer, { SeasonalEffectsToggle } from '../../features/seasonal/components/SeasonalLayer'
@@ -25,6 +41,64 @@ const normalizeMediaUrl = resolveMediaUrl
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value))
+}
+
+function warmLightboxImage(src) {
+  if (!src) return
+  preloadImage(cloudinaryImage(src, { width: 1800 }), {
+    srcSet: cloudinarySrcSet(src, LIGHTBOX_WIDTHS),
+    sizes: LIGHTBOX_SIZES,
+  })
+}
+
+function OptimizedVideo({ src, caption }) {
+  const optimizedSrc = useMemo(() => cloudinaryVideo(src, { width: 1280 }), [src])
+  const poster = useMemo(() => cloudinaryVideoPoster(src, { width: 960 }), [src])
+  const [useRaw, setUseRaw] = useState(false)
+  const videoRef = useRef(null)
+  const playRequestedRef = useRef(false)
+
+  const activeSrc = useRaw || !optimizedSrc ? src : optimizedSrc
+
+  useEffect(() => {
+    if (useRaw && playRequestedRef.current && videoRef.current) {
+      videoRef.current.play().catch(() => {})
+    }
+  }, [useRaw])
+
+  const handlePlay = () => {
+    playRequestedRef.current = true
+  }
+
+  const handleError = () => {
+    // Cloudinary synchronous transforms can reject very large uploads (~40MB+);
+    // fall back cleanly to the raw original URL so playback never breaks.
+    if (!useRaw && optimizedSrc && optimizedSrc !== src) {
+      setUseRaw(true)
+    }
+  }
+
+  return (
+    <>
+      <video
+        ref={videoRef}
+        key={activeSrc}
+        src={activeSrc}
+        poster={poster || undefined}
+        controls
+        playsInline
+        preload={poster ? 'none' : 'metadata'}
+        onPlay={handlePlay}
+        onError={handleError}
+        className="gallery-cell-video"
+      />
+      {caption && (
+        <div className="gallery-cell-caption gallery-cell-caption--video">
+          {caption}
+        </div>
+      )}
+    </>
+  )
 }
 
 function ProjectSkeleton() {
@@ -139,9 +213,12 @@ function LightboxStage({ image, onClose, onPrev, onNext, idx, total }) {
         onClick={handleStageClick}
       >
         <img
-          src={cloudinaryImage(image.src, { width: 2400 })}
+          src={cloudinaryImage(image.src, { width: 1800 })}
+          srcSet={cloudinarySrcSet(image.src, LIGHTBOX_WIDTHS)}
+          sizes={LIGHTBOX_SIZES}
           alt={image.alt || 'Project image'}
           className="lightbox-img"
+          decoding="async"
           style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})` }}
         />
       </div>
@@ -159,6 +236,12 @@ function LightboxStage({ image, onClose, onPrev, onNext, idx, total }) {
 }
 
 function Lightbox({ items, idx, onClose, onPrev, onNext }) {
+  useEffect(() => {
+    if (idx === null) return
+    if (items[idx + 1]?.src) warmLightboxImage(items[idx + 1].src)
+    if (items[idx - 1]?.src) warmLightboxImage(items[idx - 1].src)
+  }, [items, idx])
+
   if (idx === null || !items[idx]) return null
   return (
     <LightboxStage
@@ -268,7 +351,7 @@ export default function ProjectDetailsViewer() {
   }, [project])
 
   const coverUrl = useMemo(() => normalizeMediaUrl(project?.thumbnail), [project?.thumbnail])
-  const showGallery = items.length > 0 && project?.project_type === 'local'
+  const showGallery = items.length > 0
   const showCoverFrame = Boolean(coverUrl && (!showGallery || !items.some((it) => it.src === coverUrl)))
 
   // Include cover image in lightbox list so clicking the hero cover opens zoomable view too
@@ -294,7 +377,9 @@ export default function ProjectDetailsViewer() {
 
   const availableSections = useMemo(() => {
     const secs = [{ id: 'hero', label: 'Home' }]
-    secs.push({ id: 'services', label: 'Services' })
+    const hasVisibleServices = !portfolio || !Array.isArray(portfolio.services)
+      || portfolio.services.some((s) => s && s.is_visible !== false)
+    if (hasVisibleServices) secs.push({ id: 'services', label: 'Services' })
     if (!portfolio || portfolio?.projects?.length) secs.push({ id: 'projects', label: 'Work' })
     if (!portfolio || portfolio?.experiences?.length) secs.push({ id: 'experience', label: 'Experience' })
     secs.push({ id: 'about', label: 'About' })
@@ -400,12 +485,18 @@ export default function ProjectDetailsViewer() {
               className="pd-cover-btn"
               data-seasonal-surface=""
               onClick={() => openLightbox(coverUrl)}
+              onMouseEnter={() => warmLightboxImage(coverUrl)}
+              onFocus={() => warmLightboxImage(coverUrl)}
               aria-label={`Inspect ${project.title} preview image`}
             >
               <img
-                src={cloudinaryImage(coverUrl, { width: 1600 })}
+                src={cloudinaryImage(coverUrl, { width: 1280 })}
+                srcSet={cloudinarySrcSet(coverUrl, PROJECT_COVER_WIDTHS)}
+                sizes={PROJECT_COVER_SIZES}
                 alt={project.title}
                 className="pd-cover-img"
+                loading="eager"
+                fetchPriority="high"
                 decoding="async"
               />
               <span className="pd-cover-zoom" aria-hidden="true">
@@ -428,7 +519,7 @@ export default function ProjectDetailsViewer() {
         {showGallery && (
           <section className="project-details-gallery">
             <div className="gallery-header">
-              <h2>Screenshots</h2>
+              <h2>{vidCount > 0 && imgCount === 0 ? 'Demo Video' : vidCount > 0 ? 'Screenshots & Demo' : 'Screenshots'}</h2>
               <div className="gallery-meta">
                 {imgCount > 0 && <span className="gallery-chip">{imgCount} photo{imgCount !== 1 ? 's' : ''}</span>}
                 {vidCount > 0 && <span className="gallery-chip">{vidCount} video{vidCount !== 1 ? 's' : ''}</span>}
@@ -443,27 +534,19 @@ export default function ProjectDetailsViewer() {
                   isHero ? 'gallery-cell--hero' : '',
                   it.type === 'video' ? 'gallery-cell--video' : 'gallery-cell--image',
                 ].filter(Boolean).join(' ')
+                const imgWidths = isHero ? GALLERY_HERO_WIDTHS : GALLERY_CELL_WIDTHS
+                const imgSizes = isHero ? GALLERY_HERO_SIZES : GALLERY_CELL_SIZES
 
                 return (
-                  <div key={idx} className={cellClass}>
+                  <div key={`${it.type}-${it.src}-${idx}`} className={cellClass}>
                     {it.type === 'video' ? (
-                      <>
-                        <video
-                          src={it.src}
-                          controls
-                          preload="metadata"
-                          className="gallery-cell-video"
-                        />
-                        {it.caption && (
-                          <div className="gallery-cell-caption gallery-cell-caption--video" style={{ color: colors.text }}>
-                            {it.caption}
-                          </div>
-                        )}
-                      </>
+                      <OptimizedVideo key={it.src} src={it.src} caption={it.caption} />
                     ) : (
                       <div
                         className="gallery-cell-inner"
                         onClick={() => openLightbox(it.src)}
+                        onMouseEnter={() => warmLightboxImage(it.src)}
+                        onFocus={() => warmLightboxImage(it.src)}
                         role="button"
                         tabIndex={0}
                         onKeyDown={(e) => {
@@ -475,10 +558,12 @@ export default function ProjectDetailsViewer() {
                         aria-label={`View image${it.caption ? `: ${it.caption}` : ''}`}
                       >
                         <img
-                          src={cloudinaryImage(it.src, { width: isHero ? 1400 : 900 })}
+                          src={cloudinaryImage(it.src, { width: isHero ? 1280 : 720 })}
+                          srcSet={cloudinarySrcSet(it.src, imgWidths)}
+                          sizes={imgSizes}
                           alt={it.caption || `${project.title} — ${idx + 1}`}
                           className="gallery-cell-img"
-                          loading={idx < 4 ? 'eager' : 'lazy'}
+                          loading={idx === 0 ? 'eager' : 'lazy'}
                           decoding="async"
                         />
                         <div className="gallery-cell-overlay">
@@ -534,7 +619,12 @@ export default function ProjectDetailsViewer() {
         {(prevProject || nextProject) && (
           <nav className="pd-more-projects" aria-label="More projects">
             {prevProject ? (
-              <Link to={`/project/${prevProject.slug || prevProject.id}`} className="pd-more-card">
+              <Link
+                to={`/project/${prevProject.slug || prevProject.id}`}
+                className="pd-more-card"
+                onMouseEnter={() => warmProjectMedia(prevProject)}
+                onFocus={() => warmProjectMedia(prevProject)}
+              >
                 <span className="pd-more-dir">
                   <ArrowLeft size={13} aria-hidden="true" /> Previous Project
                 </span>
@@ -543,7 +633,12 @@ export default function ProjectDetailsViewer() {
             ) : <div />}
 
             {nextProject && (
-              <Link to={`/project/${nextProject.slug || nextProject.id}`} className="pd-more-card pd-more-card--next">
+              <Link
+                to={`/project/${nextProject.slug || nextProject.id}`}
+                className="pd-more-card pd-more-card--next"
+                onMouseEnter={() => warmProjectMedia(nextProject)}
+                onFocus={() => warmProjectMedia(nextProject)}
+              >
                 <span className="pd-more-dir">
                   Next Project <ArrowRight size={13} aria-hidden="true" />
                 </span>

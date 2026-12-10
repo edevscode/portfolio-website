@@ -5,7 +5,7 @@ import { useSeasonContext } from '../../../context/useSeasonContext'
 import { useReveal } from '../../../hooks/useReveal'
 import Prose from '../../../components/Prose'
 import { safeHref } from '../../../utils/sanitize'
-import { cloudinaryImage, cloudinaryPdfPreview, resolveMediaUrl } from '../../../utils/media'
+import { cloudinaryImage, cloudinaryPdfPreview, preloadImage, resolveMediaUrl } from '../../../utils/media'
 import './Certificates.css'
 
 const INITIAL_VISIBLE = 8
@@ -152,6 +152,14 @@ function Lightbox({ images, startIndex, onClose }) {
     })
   }
 
+  useEffect(() => {
+    if (images.length <= 1) return
+    const nextFile = images[(idx + 1) % images.length]?.file
+    const prevFile = images[(idx - 1 + images.length) % images.length]?.file
+    if (nextFile) preloadImage(nextFile)
+    if (prevFile) preloadImage(prevFile)
+  }, [images, idx])
+
   const current = images[idx]
 
   return (
@@ -292,6 +300,8 @@ function CertCard({ cert, primary, accent, showFeaturedBadge }) {
             type="button"
             className="cert-thumb-btn"
             onClick={() => setLightboxStart(0)}
+            onMouseEnter={() => preloadImage(cover.file)}
+            onFocus={() => preloadImage(cover.file)}
             aria-label={`View ${cert.title} certificate`}
           >
             <img
@@ -332,6 +342,8 @@ function CertCard({ cert, primary, accent, showFeaturedBadge }) {
                   type="button"
                   className="cert-action"
                   onClick={() => setLightboxStart(i)}
+                  onMouseEnter={() => preloadImage(v.file)}
+                  onFocus={() => preloadImage(v.file)}
                 >
                   {viewables.length === 1 ? 'View certificate' : (v.label || `File ${i + 1}`)}
                 </button>

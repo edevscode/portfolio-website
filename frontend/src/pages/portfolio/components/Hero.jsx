@@ -146,6 +146,8 @@ export default function Hero({ about, socialLinks = [] }) {
                   sizes="(max-width: 600px) 168px, (max-width: 900px) 240px, 370px"
                   alt={name}
                   className="hero-photo"
+                  loading="eager"
+                  fetchPriority="high"
                   decoding="async"
                 />
               ) : (
