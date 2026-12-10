@@ -110,17 +110,80 @@ export function cloudinaryVideo(url, { width = 1280, quality = 'auto:good' } = {
  * Extracts a lightweight JPEG poster frame from a Cloudinary video using
  * automatic interesting-frame selection (`so_auto`). Returns '' for non-Cloudinary URLs.
  */
-export function cloudinaryVideoPoster(url, { width = 960 } = {}) {
+export function cloudinaryVideoPoster(url, { width = 960, height, crop } = {}) {
   const abs = resolveMediaUrl(url)
   const match = abs.match(CLOUDINARY_VIDEO)
   if (!match) return ''
   const parts = ['so_auto']
-  if (width) parts.push(`c_limit,w_${Math.round(width)}`)
+  if (width || height) {
+    parts.push(`c_${crop || (height ? 'fill' : 'limit')}`)
+    if (width) parts.push(`w_${Math.round(width)}`)
+    if (height) parts.push(`h_${Math.round(height)}`)
+  }
   parts.push('f_auto,q_auto')
   const rest = VIDEO_EXT.test(match[2])
     ? match[2].replace(VIDEO_EXT, '.jpg')
     : match[2].replace(/(?=$|\?)/, '.jpg')
   return match[1] + insertTransform(rest, parts.join(','))
+}
+
+/**
+ * Resolves the best visual preview for a project card, switcher, or admin row:
+ * 1) Explicit thumbnail image
+ * 2) First gallery screenshot
+ * 3) Auto-generated Cloudinary video poster frame (or raw video fallback)
+ */
+export function getProjectPreviewMedia(project, { width = 720, height, crop, widths } = {}) {
+  if (!project) return { type: 'none', src: '', rawUrl: '', isVideoPoster: false }
+
+  const thumb = resolveMediaUrl(project.thumbnail)
+  const firstImage = !thumb
+    ? resolveMediaUrl(
+        (Array.isArray(project.image_items) && project.image_items.length > 0
+          ? project.image_items.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0))[0]?.image
+          : '') ||
+        (Array.isArray(project.images) ? project.images[0] : '')
+      )
+    : ''
+
+  const imageUrl = thumb || firstImage
+  if (imageUrl) {
+    const opts = { width, height, crop: crop || (height ? 'fill' : 'limit') }
+    return {
+      type: 'image',
+      src: cloudinaryImage(imageUrl, opts),
+      srcSet: !height && widths ? cloudinarySrcSet(imageUrl, widths) : undefined,
+      rawUrl: imageUrl,
+      isVideoPoster: false,
+    }
+  }
+
+  const firstVideo = resolveMediaUrl(
+    Array.isArray(project.video_items) && project.video_items.length > 0
+      ? project.video_items.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0))[0]?.video
+      : ''
+  )
+  if (firstVideo) {
+    const poster = cloudinaryVideoPoster(firstVideo, { width, height, crop })
+    if (poster) {
+      return {
+        type: 'image',
+        src: poster,
+        srcSet: undefined,
+        rawUrl: firstVideo,
+        isVideoPoster: true,
+      }
+    }
+    return {
+      type: 'video',
+      src: firstVideo,
+      srcSet: undefined,
+      rawUrl: firstVideo,
+      isVideoPoster: false,
+    }
+  }
+
+  return { type: 'none', src: '', srcSet: undefined, rawUrl: '', isVideoPoster: false }
 }
 
 /**

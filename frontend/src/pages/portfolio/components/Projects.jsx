@@ -2,7 +2,12 @@ import React, { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Play } from 'lucide-react'
 import { safeHref } from '../../../utils/sanitize'
-import { cloudinaryImage, cloudinarySrcSet, resolveMediaUrl, warmProjectMedia } from '../../../utils/media'
+import {
+  cloudinaryImage,
+  cloudinaryVideoPoster,
+  getProjectPreviewMedia,
+  warmProjectMedia,
+} from '../../../utils/media'
 import { previewText } from '../../../utils/text'
 import { useReveal } from '../../../hooks/useReveal'
 import './Projects.css'
@@ -37,10 +42,15 @@ function ProjectCard({ project, spotlight = false, eager = false, showFeaturedTa
   const badgeLabel = TYPE_BADGE_LABELS[project.project_type] || 'Project'
   const detailPath = `/project/${project.slug || project.id}`
   const desc = previewText(project.description)
-  const thumbnail = resolveMediaUrl(project.thumbnail)
-  const thumbSrc = cloudinaryImage(thumbnail, { width: spotlight ? 960 : 720 })
-  const backdropSrc = isPortrait && thumbnail ? cloudinaryImage(thumbnail, { width: 80 }) : ''
-  const thumbSrcSet = cloudinarySrcSet(thumbnail, CARD_WIDTHS)
+  const preview = getProjectPreviewMedia(project, {
+    width: spotlight ? 960 : 720,
+    widths: CARD_WIDTHS,
+  })
+  const backdropSrc = isPortrait && preview.type === 'image' && preview.rawUrl
+    ? (preview.isVideoPoster
+      ? cloudinaryVideoPoster(preview.rawUrl, { width: 80 })
+      : cloudinaryImage(preview.rawUrl, { width: 80 }))
+    : ''
   const thumbSizes = spotlight
     ? '(max-width: 900px) 100vw, 620px'
     : '(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 360px'
@@ -71,7 +81,7 @@ function ProjectCard({ project, spotlight = false, eager = false, showFeaturedTa
         aria-label={`View ${project.title}`}
       >
         <div className={`pcard-media${isPortrait ? ' pcard-media--portrait' : ''}`}>
-          {thumbnail ? (
+          {preview.type === 'image' && preview.src ? (
             <>
               {isPortrait && backdropSrc && (
                 <img
@@ -83,9 +93,9 @@ function ProjectCard({ project, spotlight = false, eager = false, showFeaturedTa
                 />
               )}
               <img
-                src={thumbSrc}
-                srcSet={thumbSrcSet}
-                sizes={thumbSrcSet ? thumbSizes : undefined}
+                src={preview.src}
+                srcSet={preview.srcSet}
+                sizes={preview.srcSet ? thumbSizes : undefined}
                 alt={project.title}
                 className="pcard-img"
                 loading={eager ? 'eager' : 'lazy'}
@@ -93,6 +103,15 @@ function ProjectCard({ project, spotlight = false, eager = false, showFeaturedTa
                 onLoad={handleThumbLoad}
               />
             </>
+          ) : preview.type === 'video' && preview.src ? (
+            <video
+              src={preview.src}
+              muted
+              playsInline
+              preload="metadata"
+              className="pcard-img"
+              aria-label={project.title}
+            />
           ) : (
             <div
               className="pcard-placeholder"

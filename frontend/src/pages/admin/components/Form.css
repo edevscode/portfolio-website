@@ -646,6 +646,16 @@
   cursor: pointer;
 }
 
+.thumb-upload-controls .btn-ghost-sm {
+  align-self: flex-start;
+}
+
+.form-hint {
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.45;
+}
+
 /* ── Project type radio cards ── */
 .type-cards {
   display: grid;

@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useState, useEffect, useRef } from 'react'
 import { Plus, Globe, Image, GalleryHorizontal, Film, Search, X } from 'lucide-react'
 import { apiService } from '../../../services/apiService'
+import { cloudinaryImage, cloudinaryVideoPoster, getProjectPreviewMedia } from '../../../utils/media'
 import { AdminToast, ConfirmDialog, FormField, ModalForm, Table } from './Form'
 import './Manager.css'
 
@@ -59,6 +60,7 @@ export default function ProjectsManager() {
 
   const [thumbnailFile, setThumbnailFile] = useState(null)
   const [thumbnailPreview, setThumbnailPreview] = useState(null)
+  const [removeThumbnail, setRemoveThumbnail] = useState(false)
 
   // Single-step queues — files go here immediately on selection, no intermediate commit
   const [galleryItems, setGalleryItems] = useState([])
@@ -94,6 +96,7 @@ export default function ProjectsManager() {
     if (thumbnailPreview) try { URL.revokeObjectURL(thumbnailPreview) } catch { /* noop */ }
     setThumbnailPreview(null)
     setThumbnailFile(null)
+    setRemoveThumbnail(false)
     setReplaceImages(false)
     setReplaceVideos(false)
   }
@@ -123,6 +126,7 @@ export default function ProjectsManager() {
     if (thumbnailPreview) try { URL.revokeObjectURL(thumbnailPreview) } catch { /* noop */ }
     setThumbnailFile(file)
     setThumbnailPreview(file ? URL.createObjectURL(file) : null)
+    if (file) setRemoveThumbnail(false)
   }
 
   // ── Gallery images — files go straight into the queue ──
@@ -215,8 +219,9 @@ export default function ProjectsManager() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (submitting) return
-    if (!editingId && !thumbnailFile) {
-      showToast('Thumbnail is required', 'error')
+    const hasNewMedia = Boolean(thumbnailFile || galleryItems.length > 0 || videoItems.length > 0)
+    if (!editingId && !hasNewMedia) {
+      showToast('Add a thumbnail, screenshot, or demo video', 'error')
       return
     }
     setSubmitting(true)
@@ -239,6 +244,7 @@ export default function ProjectsManager() {
       data.append('is_published', String(!!formData.is_published))
 
       if (thumbnailFile) data.append('thumbnail', thumbnailFile)
+      else if (editingId && removeThumbnail) data.append('remove_thumbnail', 'true')
 
       galleryItems.forEach((it) => {
         if (!it.file) return
@@ -340,9 +346,16 @@ export default function ProjectsManager() {
     {
       key: 'thumbnail',
       label: '',
-      render: (val) => val
-        ? <img src={val} alt="" className="table-thumb" />
-        : <div className="table-thumb table-thumb--empty" />,
+      render: (_val, row) => {
+        const preview = getProjectPreviewMedia(row, { width: 120, height: 90, crop: 'fill' })
+        if (preview.type === 'image' && preview.src) {
+          return <img src={preview.src} alt="" className="table-thumb" loading="lazy" />
+        }
+        if (preview.type === 'video' && preview.src) {
+          return <video src={preview.src} muted playsInline preload="metadata" className="table-thumb" />
+        }
+        return <div className="table-thumb table-thumb--empty" />
+      },
     },
     { key: 'title', label: 'Title' },
     {
@@ -389,7 +402,6 @@ export default function ProjectsManager() {
 
   const existingImages = formData.image_items || []
   const existingVideos = formData.video_items || []
-  const isLocal = formData.project_type === 'local'
   const deleteProject = projects.find((p) => p.id === deleteTargetId)
 
   return (
@@ -573,19 +585,22 @@ export default function ProjectsManager() {
 
           {/* Thumbnail */}
           <div className="form-field">
-            <label>
-              Thumbnail {!editingId && <span className="required">*</span>}
-            </label>
+            <label>Thumbnail (optional)</label>
             <div className="thumb-upload-wrap">
-              <div className={`thumb-preview-box ${!thumbnailPreview && !formData.thumbnail ? 'thumb-preview-box--empty' : ''}`}>
-                {(thumbnailPreview || formData.thumbnail) ? (
-                  <img src={thumbnailPreview || formData.thumbnail} alt="Thumbnail" />
+              <div className={`thumb-preview-box ${!thumbnailPreview && (!formData.thumbnail || removeThumbnail) ? 'thumb-preview-box--empty' : ''}`}>
+                {thumbnailPreview ? (
+                  <img src={thumbnailPreview} alt="Thumbnail" />
+                ) : (formData.thumbnail && !removeThumbnail) ? (
+                  <img src={cloudinaryImage(formData.thumbnail, { width: 240 })} alt="Thumbnail" />
                 ) : (
                   <Image size={22} />
                 )}
               </div>
               <div className="thumb-upload-controls">
                 <input type="file" accept="image/*" onChange={handleThumbnailChange} />
+                <span className="form-hint">
+                  Optional — if omitted, your first screenshot or demo video frame is used automatically.
+                </span>
                 {thumbnailPreview && (
                   <button type="button" className="btn-ghost-sm" onClick={() => {
                     try { URL.revokeObjectURL(thumbnailPreview) } catch { /* noop */ }
@@ -595,149 +610,164 @@ export default function ProjectsManager() {
                     Remove selection
                   </button>
                 )}
+                {editingId && formData.thumbnail && !thumbnailPreview && (
+                  <button type="button" className="btn-ghost-sm" onClick={() => setRemoveThumbnail((v) => !v)}>
+                    {removeThumbnail ? 'Keep existing thumbnail' : 'Remove thumbnail'}
+                  </button>
+                )}
+                {editingId && removeThumbnail && !thumbnailPreview && (
+                  <p className="manager-inline-warning">
+                    Existing thumbnail will be removed when you save.
+                  </p>
+                )}
               </div>
             </div>
           </div>
 
-          {/* Gallery images — local projects only */}
-          {isLocal && (
-            <div className="form-field">
-              <label>Project Images</label>
+          {/* Gallery images — available for all project types */}
+          <div className="form-field">
+            <label>Project Images</label>
 
-              {editingId && existingImages.length > 0 && (
-                <div className="existing-media">
-                  <div className="existing-media__header">
-                    <span className="existing-media__label">
-                      <GalleryHorizontal size={14} />
-                      {existingImages.length} current image{existingImages.length !== 1 ? 's' : ''}
-                    </span>
-                    <button type="button" className="btn-ghost-sm" onClick={() => setReplaceImages((v) => !v)}>
-                      {replaceImages ? 'Keep existing' : 'Replace all'}
-                    </button>
-                  </div>
-                  {replaceImages ? (
-                    <p className="manager-inline-warning">
-                      Existing images will be deleted when you save.
-                    </p>
-                  ) : (
-                    <div className="media-grid media-grid--sm">
-                      {existingImages.map((it) => (
-                        <div key={it.id} className="media-card media-card--existing">
-                          <div className="media-card__thumb">
-                            <img src={it.image} alt={it.caption || ''} />
-                          </div>
-                          {it.caption && <div className="media-card__caption">{it.caption}</div>}
-                        </div>
-                      ))}
-                    </div>
-                  )}
+            {editingId && existingImages.length > 0 && (
+              <div className="existing-media">
+                <div className="existing-media__header">
+                  <span className="existing-media__label">
+                    <GalleryHorizontal size={14} />
+                    {existingImages.length} current image{existingImages.length !== 1 ? 's' : ''}
+                  </span>
+                  <button type="button" className="btn-ghost-sm" onClick={() => setReplaceImages((v) => !v)}>
+                    {replaceImages ? 'Keep existing' : 'Remove / replace all'}
+                  </button>
                 </div>
-              )}
-
-              {/* Picker — files go straight into the grid below */}
-              <div className="upload-zone">
-                <input type="file" accept="image/*" multiple onChange={handleGalleryFilesChange} />
-              </div>
-
-              {galleryItems.length > 0 && (
-                <div className="committed-upload">
-                  <div className="committed-upload__header">
-                    <span>{galleryItems.length} image{galleryItems.length !== 1 ? 's' : ''} queued for upload</span>
-                    <button type="button" className="btn-ghost-sm" onClick={() => setGalleryItems((p) => { revokeAll(p); return [] })}>
-                      Clear all
-                    </button>
-                  </div>
-                  <div className="media-grid">
-                    {galleryItems.map((it) => (
-                      <div key={it.key} className="media-card">
+                {replaceImages ? (
+                  <p className="manager-inline-warning">
+                    Existing images will be removed when you save (or replaced if you queue new ones).
+                  </p>
+                ) : (
+                  <div className="media-grid media-grid--sm">
+                    {existingImages.map((it) => (
+                      <div key={it.id} className="media-card media-card--existing">
                         <div className="media-card__thumb">
-                          <img src={it.previewUrl} alt="Queued" />
+                          <img src={cloudinaryImage(it.image, { width: 240 })} alt={it.caption || ''} loading="lazy" />
                         </div>
-                        <button type="button" className="media-card__remove" onClick={() => removeGalleryItem(it.key)} aria-label="Remove">×</button>
-                        <input
-                          className="media-card__caption-input"
-                          type="text"
-                          value={it.caption}
-                          onChange={(e) => updateGalleryCaption(it.key, e.target.value)}
-                          placeholder="Caption…"
-                        />
+                        {it.caption && <div className="media-card__caption">{it.caption}</div>}
                       </div>
                     ))}
                   </div>
-                </div>
-              )}
+                )}
+              </div>
+            )}
+
+            {/* Picker — files go straight into the grid below */}
+            <div className="upload-zone">
+              <input type="file" accept="image/*" multiple onChange={handleGalleryFilesChange} />
             </div>
-          )}
 
-          {/* Videos — local projects only */}
-          {isLocal && (
-            <div className="form-field">
-              <label>Project Videos</label>
+            {galleryItems.length > 0 && (
+              <div className="committed-upload">
+                <div className="committed-upload__header">
+                  <span>{galleryItems.length} image{galleryItems.length !== 1 ? 's' : ''} queued for upload</span>
+                  <button type="button" className="btn-ghost-sm" onClick={() => setGalleryItems((p) => { revokeAll(p); return [] })}>
+                    Clear all
+                  </button>
+                </div>
+                <div className="media-grid">
+                  {galleryItems.map((it) => (
+                    <div key={it.key} className="media-card">
+                      <div className="media-card__thumb">
+                        <img src={it.previewUrl} alt="Queued" />
+                      </div>
+                      <button type="button" className="media-card__remove" onClick={() => removeGalleryItem(it.key)} aria-label="Remove">×</button>
+                      <input
+                        className="media-card__caption-input"
+                        type="text"
+                        value={it.caption}
+                        onChange={(e) => updateGalleryCaption(it.key, e.target.value)}
+                        placeholder="Caption…"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
 
-              {editingId && existingVideos.length > 0 && (
-                <div className="existing-media">
-                  <div className="existing-media__header">
-                    <span className="existing-media__label">
-                      <Film size={14} />
-                      {existingVideos.length} current video{existingVideos.length !== 1 ? 's' : ''}
-                    </span>
-                    <button type="button" className="btn-ghost-sm" onClick={() => setReplaceVideos((v) => !v)}>
-                      {replaceVideos ? 'Keep existing' : 'Replace all'}
-                    </button>
-                  </div>
-                  {replaceVideos ? (
-                    <p className="manager-inline-warning">
-                      Existing videos will be deleted when you save.
-                    </p>
-                  ) : (
-                    <div className="media-grid media-grid--sm">
-                      {existingVideos.map((it) => (
+          {/* Videos — available for all project types */}
+          <div className="form-field">
+            <label>Project Videos</label>
+
+            {editingId && existingVideos.length > 0 && (
+              <div className="existing-media">
+                <div className="existing-media__header">
+                  <span className="existing-media__label">
+                    <Film size={14} />
+                    {existingVideos.length} current video{existingVideos.length !== 1 ? 's' : ''}
+                  </span>
+                  <button type="button" className="btn-ghost-sm" onClick={() => setReplaceVideos((v) => !v)}>
+                    {replaceVideos ? 'Keep existing' : 'Remove / replace all'}
+                  </button>
+                </div>
+                {replaceVideos ? (
+                  <p className="manager-inline-warning">
+                    Existing videos will be removed when you save (or replaced if you queue new ones).
+                  </p>
+                ) : (
+                  <div className="media-grid media-grid--sm">
+                    {existingVideos.map((it) => {
+                      const poster = cloudinaryVideoPoster(it.video, { width: 240 })
+                      return (
                         <div key={it.id} className="media-card media-card--existing">
                           <div className="media-card__thumb">
-                            <video src={it.video} muted preload="metadata" />
+                            <video
+                              src={it.video}
+                              poster={poster || undefined}
+                              muted
+                              playsInline
+                              preload={poster ? 'none' : 'metadata'}
+                            />
                           </div>
                           {it.caption && <div className="media-card__caption">{it.caption}</div>}
                         </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Picker — files go straight into the grid below */}
-              <div className="upload-zone">
-                <input type="file" accept="video/*" multiple onChange={handleVideoFilesChange} />
+                      )
+                    })}
+                  </div>
+                )}
               </div>
+            )}
 
-              {videoItems.length > 0 && (
-                <div className="committed-upload">
-                  <div className="committed-upload__header">
-                    <span>{videoItems.length} video{videoItems.length !== 1 ? 's' : ''} queued for upload</span>
-                    <button type="button" className="btn-ghost-sm" onClick={() => setVideoItems((p) => { revokeAll(p); return [] })}>
-                      Clear all
-                    </button>
-                  </div>
-                  <div className="media-grid">
-                    {videoItems.map((it) => (
-                      <div key={it.key} className="media-card">
-                        <div className="media-card__thumb">
-                          <video src={it.previewUrl} muted preload="metadata" />
-                        </div>
-                        <button type="button" className="media-card__remove" onClick={() => removeVideoItem(it.key)} aria-label="Remove">×</button>
-                        <input
-                          className="media-card__caption-input"
-                          type="text"
-                          value={it.caption}
-                          onChange={(e) => updateVideoCaption(it.key, e.target.value)}
-                          placeholder="Caption…"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+            {/* Picker — files go straight into the grid below */}
+            <div className="upload-zone">
+              <input type="file" accept="video/*" multiple onChange={handleVideoFilesChange} />
             </div>
-          )}
+
+            {videoItems.length > 0 && (
+              <div className="committed-upload">
+                <div className="committed-upload__header">
+                  <span>{videoItems.length} video{videoItems.length !== 1 ? 's' : ''} queued for upload</span>
+                  <button type="button" className="btn-ghost-sm" onClick={() => setVideoItems((p) => { revokeAll(p); return [] })}>
+                    Clear all
+                  </button>
+                </div>
+                <div className="media-grid">
+                  {videoItems.map((it) => (
+                    <div key={it.key} className="media-card">
+                      <div className="media-card__thumb">
+                        <video src={it.previewUrl} muted preload="metadata" />
+                      </div>
+                      <button type="button" className="media-card__remove" onClick={() => removeVideoItem(it.key)} aria-label="Remove">×</button>
+                      <input
+                        className="media-card__caption-input"
+                        type="text"
+                        value={it.caption}
+                        onChange={(e) => updateVideoCaption(it.key, e.target.value)}
+                        placeholder="Caption…"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </ModalForm>
       )}
 

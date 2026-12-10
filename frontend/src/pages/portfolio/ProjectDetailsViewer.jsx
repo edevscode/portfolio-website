@@ -19,6 +19,7 @@ import {
   cloudinarySrcSet,
   cloudinaryVideo,
   cloudinaryVideoPoster,
+  getProjectPreviewMedia,
   preloadImage,
   resolveMediaUrl,
   warmProjectMedia,
@@ -70,20 +71,29 @@ function warmStageSlide(slide) {
   })
 }
 
-function OptimizedVideo({ src, autoPlay = false }) {
+function OptimizedVideo({ src, playSignal = 0 }) {
   const optimizedSrc = useMemo(() => cloudinaryVideo(src, { width: 1280 }), [src])
   const poster = useMemo(() => cloudinaryVideoPoster(src, { width: 960 }), [src])
   const [useRaw, setUseRaw] = useState(false)
   const videoRef = useRef(null)
-  const playRequestedRef = useRef(autoPlay)
+  const playRequestedRef = useRef(playSignal > 0)
 
   const activeSrc = useRaw || !optimizedSrc ? src : optimizedSrc
 
   useEffect(() => {
-    if ((useRaw || autoPlay) && playRequestedRef.current && videoRef.current) {
+    if (playSignal > 0) {
+      playRequestedRef.current = true
+      if (videoRef.current) {
+        videoRef.current.play().catch(() => {})
+      }
+    }
+  }, [playSignal])
+
+  useEffect(() => {
+    if (useRaw && playRequestedRef.current && videoRef.current) {
       videoRef.current.play().catch(() => {})
     }
-  }, [useRaw, autoPlay])
+  }, [useRaw])
 
   const handlePlay = () => {
     playRequestedRef.current = true
@@ -105,7 +115,7 @@ function OptimizedVideo({ src, autoPlay = false }) {
       poster={poster || undefined}
       controls
       playsInline
-      preload={autoPlay ? 'auto' : (poster ? 'none' : 'metadata')}
+      preload={playSignal > 0 ? 'auto' : (poster ? 'none' : 'metadata')}
       onPlay={handlePlay}
       onError={handleError}
       className="pd-stage-video"
@@ -295,7 +305,7 @@ export default function ProjectDetailsViewer() {
   const { config: seasonConfig } = useSeasonContext()
 
   const [lightboxIdx, setLightboxIdx] = useState(null)
-  const [selection, setSelection] = useState({ slug: null, index: 0, autoPlayVideo: false })
+  const [selection, setSelection] = useState({ slug: null, index: 0, playNonce: 0 })
   const [portraitSrcs, setPortraitSrcs] = useState(() => new Set())
   const stageRef = useRef(null)
 
@@ -416,17 +426,21 @@ export default function ProjectDetailsViewer() {
   const activeIdx = selection.slug === slugStr
     ? clamp(selection.index, 0, Math.max(0, slides.length - 1))
     : 0
-  const autoPlayVideo = selection.slug === slugStr && selection.autoPlayVideo
+  const videoPlaySignal = selection.slug === slugStr ? selection.playNonce : 0
   const activeSlide = slides[activeIdx] || null
 
   const selectSlide = useCallback((index, { playVideo = false } = {}) => {
-    setSelection({ slug: slugStr, index, autoPlayVideo: playVideo })
+    setSelection((prev) => ({
+      slug: slugStr,
+      index,
+      playNonce: playVideo ? ((prev.slug === slugStr ? prev.playNonce : 0) + 1) : 0,
+    }))
   }, [slugStr])
 
   const stepSlide = useCallback((delta) => {
     if (slides.length <= 1) return
     const nextIdx = (activeIdx + delta + slides.length) % slides.length
-    setSelection({ slug: slugStr, index: nextIdx, autoPlayVideo: false })
+    setSelection({ slug: slugStr, index: nextIdx, playNonce: 0 })
   }, [activeIdx, slides.length, slugStr])
 
   // Warm adjacent slides so clicking next/prev or thumbnails feels instant
@@ -596,7 +610,7 @@ export default function ProjectDetailsViewer() {
                   <OptimizedVideo
                     key={activeSlide.src}
                     src={activeSlide.src}
-                    autoPlay={autoPlayVideo}
+                    playSignal={videoPlaySignal}
                   />
                 ) : (
                   <button
@@ -879,61 +893,81 @@ export default function ProjectDetailsViewer() {
         </section>
 
         {/* ── Visual Previous / Next Project Switcher ── */}
-        {(prevProject || nextProject) && (
-          <nav className="pd-more-projects" aria-label="More projects">
-            {prevProject ? (
-              <Link
-                to={`/project/${prevProject.slug || prevProject.id}`}
-                className="pd-more-card"
-                onMouseEnter={() => warmProjectMedia(prevProject)}
-                onFocus={() => warmProjectMedia(prevProject)}
-              >
-                {prevProject.thumbnail && (
-                  <img
-                    src={cloudinaryImage(normalizeMediaUrl(prevProject.thumbnail), { width: 180, height: 120, crop: 'fill' })}
-                    alt=""
-                    className="pd-more-thumb"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                )}
-                <div className="pd-more-copy">
-                  <span className="pd-more-dir">
-                    <ArrowLeft size={13} aria-hidden="true" /> Previous Project
-                  </span>
-                  <span className="pd-more-title">{prevProject.title}</span>
-                  <span className="pd-more-type">{TYPE_LABELS[prevProject.project_type] || 'Project'}</span>
-                </div>
-              </Link>
-            ) : <div />}
+        {(prevProject || nextProject) && (() => {
+          const prevThumb = prevProject ? getProjectPreviewMedia(prevProject, { width: 180, height: 120, crop: 'fill' }) : null
+          const nextThumb = nextProject ? getProjectPreviewMedia(nextProject, { width: 180, height: 120, crop: 'fill' }) : null
+          return (
+            <nav className="pd-more-projects" aria-label="More projects">
+              {prevProject ? (
+                <Link
+                  to={`/project/${prevProject.slug || prevProject.id}`}
+                  className="pd-more-card"
+                  onMouseEnter={() => warmProjectMedia(prevProject)}
+                  onFocus={() => warmProjectMedia(prevProject)}
+                >
+                  {prevThumb?.type === 'image' && prevThumb.src ? (
+                    <img
+                      src={prevThumb.src}
+                      alt=""
+                      className="pd-more-thumb"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : prevThumb?.type === 'video' && prevThumb.src ? (
+                    <video
+                      src={prevThumb.src}
+                      muted
+                      playsInline
+                      preload="metadata"
+                      className="pd-more-thumb"
+                    />
+                  ) : null}
+                  <div className="pd-more-copy">
+                    <span className="pd-more-dir">
+                      <ArrowLeft size={13} aria-hidden="true" /> Previous Project
+                    </span>
+                    <span className="pd-more-title">{prevProject.title}</span>
+                    <span className="pd-more-type">{TYPE_LABELS[prevProject.project_type] || 'Project'}</span>
+                  </div>
+                </Link>
+              ) : <div />}
 
-            {nextProject && (
-              <Link
-                to={`/project/${nextProject.slug || nextProject.id}`}
-                className="pd-more-card pd-more-card--next"
-                onMouseEnter={() => warmProjectMedia(nextProject)}
-                onFocus={() => warmProjectMedia(nextProject)}
-              >
-                <div className="pd-more-copy">
-                  <span className="pd-more-dir">
-                    Next Project <ArrowRight size={13} aria-hidden="true" />
-                  </span>
-                  <span className="pd-more-title">{nextProject.title}</span>
-                  <span className="pd-more-type">{TYPE_LABELS[nextProject.project_type] || 'Project'}</span>
-                </div>
-                {nextProject.thumbnail && (
-                  <img
-                    src={cloudinaryImage(normalizeMediaUrl(nextProject.thumbnail), { width: 180, height: 120, crop: 'fill' })}
-                    alt=""
-                    className="pd-more-thumb"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                )}
-              </Link>
-            )}
-          </nav>
-        )}
+              {nextProject && (
+                <Link
+                  to={`/project/${nextProject.slug || nextProject.id}`}
+                  className="pd-more-card pd-more-card--next"
+                  onMouseEnter={() => warmProjectMedia(nextProject)}
+                  onFocus={() => warmProjectMedia(nextProject)}
+                >
+                  <div className="pd-more-copy">
+                    <span className="pd-more-dir">
+                      Next Project <ArrowRight size={13} aria-hidden="true" />
+                    </span>
+                    <span className="pd-more-title">{nextProject.title}</span>
+                    <span className="pd-more-type">{TYPE_LABELS[nextProject.project_type] || 'Project'}</span>
+                  </div>
+                  {nextThumb?.type === 'image' && nextThumb.src ? (
+                    <img
+                      src={nextThumb.src}
+                      alt=""
+                      className="pd-more-thumb"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : nextThumb?.type === 'video' && nextThumb.src ? (
+                    <video
+                      src={nextThumb.src}
+                      muted
+                      playsInline
+                      preload="metadata"
+                      className="pd-more-thumb"
+                    />
+                  ) : null}
+                </Link>
+              )}
+            </nav>
+          )
+        })()}
       </main>
 
       <Footer socialLinks={portfolio?.social_links} brandName={brandName} sections={availableSections} />

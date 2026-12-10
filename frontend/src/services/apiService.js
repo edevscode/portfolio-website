@@ -711,12 +711,17 @@ export const apiService = {
 
     const oldThumb = existing.thumbnail
     let replacedThumb = false
+    const removeThumb = toBool(getField(input, 'remove_thumbnail'), false)
     if (hasField(input, 'thumbnail')) {
       const thumb = getField(input, 'thumbnail')
       if (thumb instanceof File) {
         payload.thumbnail = await uploadMediaFile('project_thumbnails', thumb)
         replacedThumb = true
       }
+    }
+    if (!replacedThumb && removeThumb && oldThumb) {
+      payload.thumbnail = null
+      replacedThumb = true
     }
 
     if (Object.keys(payload).length > 0) {
@@ -769,22 +774,22 @@ export const apiService = {
         .eq('id', existing.id)
     }
 
-    // Handle videos (replace only deletes once new files are present, matching prior behavior)
+    // Handle videos
     const replaceVideos = toBool(getField(input, 'replace_videos'), false)
     const videoFiles = getAllFields(input, 'videos').filter((f) => f instanceof File)
     const videoCaptions = getAllFields(input, 'video_captions')
 
-    if (videoFiles.length > 0) {
-      if (replaceVideos) {
-        const oldVidUrls = (existing.video_items || []).map((it) => it.video)
-        const { error: delVidErr } = await supabase
-          .from('project_videos')
-          .delete()
-          .eq('project_id', existing.id)
-        if (delVidErr) throwApiError(delVidErr)
-        await deleteStorageUrls(oldVidUrls)
-      }
+    if (replaceVideos) {
+      const oldVidUrls = (existing.video_items || []).map((it) => it.video)
+      const { error: delVidErr } = await supabase
+        .from('project_videos')
+        .delete()
+        .eq('project_id', existing.id)
+      if (delVidErr) throwApiError(delVidErr)
+      await deleteStorageUrls(oldVidUrls)
+    }
 
+    if (videoFiles.length > 0) {
       const startOrder = replaceVideos ? 0 : (existing.video_items || []).length
       const rows = []
       for (let i = 0; i < videoFiles.length; i++) {
