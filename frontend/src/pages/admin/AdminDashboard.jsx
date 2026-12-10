@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Routes, Route, Link, useLocation, useNavigate, NavLink } from 'react-router-dom'
-import { Menu, X, LogOut, FileText, Briefcase, Users, Home, Mail, Palette, Award, Eye, Zap, ExternalLink } from 'lucide-react'
+import { Menu, X, LogOut, FileText, Briefcase, Users, Home, Mail, Palette, Award, Eye, Zap, ExternalLink, Layers } from 'lucide-react'
 import { apiService } from '../../services/apiService'
 import { catalogEntryFor, catalogForSeason, seasonForDate } from '../../features/seasonal/config/themeCatalog'
 import './AdminDashboard.css'
 import DashboardHome from './components/DashboardHome'
+import ServicesManager from './components/ServicesManager'
 import ProjectsManager from './components/ProjectsManager'
 import SkillsManager from './components/SkillsManager'
 import ExperienceManager from './components/ExperienceManager'
@@ -97,6 +98,7 @@ export default function AdminDashboard({ setIsAdmin }) {
       {
         label: 'Content',
         items: [
+          { label: 'Services',     icon: Layers,    path: '/admin/services' },
           { label: 'Projects',     icon: Briefcase, path: '/admin/projects' },
           { label: 'Experience',   icon: Users,     path: '/admin/experience' },
           { label: 'Hero & About', icon: FileText,  path: '/admin/about' },
@@ -235,6 +237,7 @@ export default function AdminDashboard({ setIsAdmin }) {
           <Routes>
             <Route path="/"            element={<DashboardHome />} />
             <Route path="/visitors"    element={<VisitorsManager />} />
+            <Route path="/services"    element={<ServicesManager />} />
             <Route path="/projects"    element={<ProjectsManager />} />
             <Route path="/skills"      element={<SkillsManager />} />
             <Route path="/experience"  element={<ExperienceManager />} />

@@ -53,6 +53,19 @@ function emptyToNull(val) {
   return val
 }
 
+function normalizeTools(val) {
+  if (Array.isArray(val)) {
+    return val.map((item) => String(item || '').trim()).filter(Boolean)
+  }
+  if (typeof val === 'string') {
+    return val
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean)
+  }
+  return []
+}
+
 function detectFileType(filename) {
   const name = (filename || '').toLowerCase().split('?')[0]
   if (name.endsWith('.pdf')) return 'pdf'
@@ -1087,6 +1100,69 @@ export const apiService = {
     return { data: null }
   },
 
+  // ── Services ───────────────────────────────────────────────────────────────
+  getServices: async () => {
+    const { data, error } = await supabase
+      .from('services')
+      .select('*')
+      .order('order', { ascending: true })
+      .order('id', { ascending: true })
+    if (error) throwApiError(error)
+    return { data: data || [] }
+  },
+
+  getService: async (id) => {
+    const { data, error } = await supabase.from('services').select('*').eq('id', id).single()
+    if (error) throwApiError(error)
+    return { data }
+  },
+
+  createService: async (input) => {
+    const payload = {
+      title: String(getField(input, 'title') || '').trim(),
+      description: String(getField(input, 'description') || '').trim(),
+      icon: String(getField(input, 'icon') || 'layout').trim() || 'layout',
+      tools: normalizeTools(getField(input, 'tools')),
+      example_project_slug: emptyToNull(getField(input, 'example_project_slug')),
+      order: toInt(getField(input, 'order'), 0),
+      is_visible: toBool(getField(input, 'is_visible'), true),
+    }
+    const { data, error } = await supabase.from('services').insert(payload).select('*').single()
+    if (error) throwApiError(error)
+    invalidatePortfolioCache()
+    return { data }
+  },
+
+  updateService: async (id, input) => {
+    const payload = {}
+    if (hasField(input, 'title')) payload.title = String(getField(input, 'title') || '').trim()
+    if (hasField(input, 'description')) payload.description = String(getField(input, 'description') || '').trim()
+    if (hasField(input, 'icon')) payload.icon = String(getField(input, 'icon') || 'layout').trim() || 'layout'
+    if (hasField(input, 'tools')) payload.tools = normalizeTools(getField(input, 'tools'))
+    if (hasField(input, 'example_project_slug')) {
+      payload.example_project_slug = emptyToNull(getField(input, 'example_project_slug'))
+    }
+    if (hasField(input, 'order')) payload.order = toInt(getField(input, 'order'), 0)
+    if (hasField(input, 'is_visible')) payload.is_visible = toBool(getField(input, 'is_visible'), true)
+
+    const { data, error } = await supabase
+      .from('services')
+      .update(payload)
+      .eq('id', id)
+      .select('*')
+      .single()
+    if (error) throwApiError(error)
+    invalidatePortfolioCache()
+    return { data }
+  },
+
+  deleteService: async (id) => {
+    const { error } = await supabase.from('services').delete().eq('id', id)
+    if (error) throwApiError(error)
+    invalidatePortfolioCache()
+    return { data: null }
+  },
+
   // ── About ──────────────────────────────────────────────────────────────────
   getAbout: async () => {
     const { data, error } = await supabase
@@ -1358,6 +1434,7 @@ export const apiService = {
       skills: [],
       experiences: [],
       social_links: [],
+      services: [],
       current_theme: null,
     }
 

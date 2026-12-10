@@ -17,6 +17,7 @@ import Contact from './components/Contact'
 import Footer from './components/Footer'
 import ResumeViewer from './components/ResumeViewer'
 import { formatRole } from '../../utils/text'
+import { DEFAULT_SERVICES } from '../../utils/serviceIcons'
 import './PortfolioViewer.css'
 import '../../features/seasonal/styles/seasonal.css'
 import '../../features/seasonal/styles/seasonal-decorations.css'
@@ -165,9 +166,17 @@ export default function PortfolioViewer() {
     }
   }, [portfolio?.about?.resume_file])
 
+  const visibleServices = useMemo(() => {
+    if (Array.isArray(portfolio?.services)) {
+      return portfolio.services.filter((s) => s && s.is_visible !== false)
+    }
+    return DEFAULT_SERVICES
+  }, [portfolio?.services])
+
   // Every section, for the footer
   const availableSections = useMemo(() => {
-    const items = [{ id: 'hero', label: 'Home' }, { id: 'services', label: 'Services' }]
+    const items = [{ id: 'hero', label: 'Home' }]
+    if (visibleServices.length) items.push({ id: 'services', label: 'Services' })
     if (portfolio?.projects?.length) items.push({ id: 'projects', label: 'Work' })
     if (portfolio?.experiences?.length) items.push({ id: 'experience', label: 'Experience' })
     items.push({ id: 'about', label: 'About' })
@@ -175,18 +184,18 @@ export default function PortfolioViewer() {
     if (portfolio?.certificates?.length) items.push({ id: 'certificates', label: 'Certificates' })
     items.push({ id: 'contact', label: 'Contact' })
     return items
-  }, [portfolio])
+  }, [portfolio, visibleServices])
 
   // The top bar keeps to what a client needs; contact is the highlighted button
   const navSections = useMemo(() => {
     const items = []
     if (portfolio?.projects?.length) items.push({ id: 'projects', label: 'Work' })
-    items.push({ id: 'services', label: 'Services' })
+    if (visibleServices.length) items.push({ id: 'services', label: 'Services' })
     if (portfolio?.experiences?.length) items.push({ id: 'experience', label: 'Experience' })
     items.push({ id: 'about', label: 'About' })
     items.push({ id: 'contact', label: "Let's talk", cta: true })
     return items
-  }, [portfolio])
+  }, [portfolio, visibleServices])
 
   useEffect(() => {
     const name = portfolio?.about?.hero_name?.trim() || 'Eron Dave Geronimo'
@@ -224,7 +233,7 @@ export default function PortfolioViewer() {
         onOpenResume={resumeFileUrl ? () => setShowResume(true) : null}
       />
       <Hero about={portfolio?.about} socialLinks={portfolio?.social_links} />
-      <Services projects={portfolio?.projects} />
+      <Services services={visibleServices} projects={portfolio?.projects} />
       <Projects projects={portfolio?.projects} />
       <Experience experiences={portfolio?.experiences} />
       <About
@@ -235,7 +244,11 @@ export default function PortfolioViewer() {
       />
       <Skills skills={portfolio?.skills} />
       <Certificates certificates={portfolio?.certificates} />
-      <Contact about={portfolio?.about} socialLinks={portfolio?.social_links} />
+      <Contact
+        about={portfolio?.about}
+        socialLinks={portfolio?.social_links}
+        services={visibleServices}
+      />
       <Footer socialLinks={portfolio?.social_links} brandName={brandName} sections={availableSections} />
       <SeasonalEffectsToggle />
 

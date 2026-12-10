@@ -1,46 +1,31 @@
 import React, { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { Workflow, ClipboardCheck, LayoutDashboard, ArrowRight } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useReveal } from '../../../hooks/useReveal'
+import { getServiceIcon } from '../../../utils/serviceIcons'
 import EasterEgg from '../../../features/seasonal/components/EasterEgg'
 import './Services.css'
 
-// What a client can hire for. Each service links to the project that shows it,
-// matched by slug, so the link disappears if that project is unpublished.
-// Edit the copy here; it is not stored in the admin.
-const SERVICES = [
-  {
-    icon: Workflow,
-    title: 'Lead capture & CRM automation',
-    body: 'New leads go straight from your forms into Airtable or your CRM, get scored, and create the right follow-up task. No copy-pasting between tabs.',
-    tools: ['n8n', 'Airtable', 'Asana', 'Webhooks'],
-    exampleSlug: 'sample-work-1-marketing-ai-automation',
-  },
-  {
-    icon: ClipboardCheck,
-    title: 'Client onboarding & ops workflows',
-    body: 'One onboarding request creates the tracker record, the project and the full task checklist for your team, every time and in the same order.',
-    tools: ['n8n', 'Zapier', 'Asana', 'Google Sheets'],
-    exampleSlug: 'sample-work-2-ops-project-execution-automation',
-  },
-  {
-    icon: LayoutDashboard,
-    title: 'Web apps & internal tools',
-    body: 'Dashboards, ordering and inventory systems, and admin portals, built with React and Django or Flask on PostgreSQL or MySQL.',
-    tools: ['React', 'Django', 'Flask', 'PostgreSQL'],
-    exampleSlug: '3022-caf-go',
-  },
-]
-
 const PROCESS = [
-  { title: 'Discovery call', body: 'We map the manual steps, the tools you already use, and what “done” looks like.' },
-  { title: 'Plan & scope', body: 'You get the workflow outline, the tools involved and a clear scope before I build.' },
-  { title: 'Build & test', body: 'Built in n8n or code, and tested end to end with realistic sample data.' },
-  { title: 'Handoff', body: 'Step-by-step documentation and a walkthrough, so your team can run it.' },
+  { title: 'Understand the problem', body: 'We walk through the manual steps, the users involved, and what needs to work reliably.' },
+  { title: 'Plan & scope', body: 'You get a clear breakdown of the system flow, tools involved, and milestones before I build.' },
+  { title: 'Build & verify', body: 'Built in clean code or automation workflows, then tested end to end for real edge cases.' },
+  { title: 'Handoff', body: 'Practical documentation and a walkthrough, so you or your team can run and maintain it.' },
 ]
 
-export default function Services({ projects = [] }) {
+function parseTools(tools) {
+  if (Array.isArray(tools)) return tools.map((t) => String(t || '').trim()).filter(Boolean)
+  if (typeof tools === 'string') return tools.split(',').map((t) => t.trim()).filter(Boolean)
+  return []
+}
+
+export default function Services({ services = [], projects = [] }) {
   const [revealRef, visible] = useReveal()
+
+  const items = useMemo(
+    () => (Array.isArray(services) ? services.filter((s) => s && s.is_visible !== false) : []),
+    [services]
+  )
 
   const projectsBySlug = useMemo(() => {
     const map = new Map()
@@ -49,6 +34,8 @@ export default function Services({ projects = [] }) {
     }
     return map
   }, [projects])
+
+  if (items.length === 0) return null
 
   return (
     <section
@@ -68,25 +55,29 @@ export default function Services({ projects = [] }) {
           </span>
           <h2 className="services-title" id="services-title">How I can help</h2>
           <p className="services-intro">
-            Automations and apps that take repetitive work off your team&apos;s plate, built around the tools you already use.
+            Working software systems, Python automations, and hands-on QA built to cut down repetitive manual work.
           </p>
         </div>
 
         <ul className="services-grid">
-          {SERVICES.map((service) => {
-            const { title, body, tools, exampleSlug } = service
-            const Icon = service.icon
-            const example = projectsBySlug.get(exampleSlug)
+          {items.map((service) => {
+            const Icon = getServiceIcon(service.icon)
+            const tools = parseTools(service.tools)
+            const slug = service.example_project_slug || service.exampleSlug
+            const example = slug ? projectsBySlug.get(slug) : null
+            const body = service.description ?? service.body ?? ''
             return (
-              <li key={title} className="service-card">
+              <li key={service.id ?? service.title} className="service-card">
                 <span className="service-icon" aria-hidden="true">
                   <Icon size={22} />
                 </span>
-                <h3 className="service-title">{title}</h3>
-                <p className="service-body">{body}</p>
-                <ul className="service-tools" aria-label="Tools">
-                  {tools.map((tool) => <li key={tool}>{tool}</li>)}
-                </ul>
+                <h3 className="service-title">{service.title}</h3>
+                {body && <p className="service-body">{body}</p>}
+                {tools.length > 0 && (
+                  <ul className="service-tools" aria-label="Tools">
+                    {tools.map((tool) => <li key={tool}>{tool}</li>)}
+                  </ul>
+                )}
                 {example && (
                   <Link to={`/project/${example.slug}`} className="service-example">
                     <span className="service-example-label">See the example</span>

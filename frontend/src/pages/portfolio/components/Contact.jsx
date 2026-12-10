@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { apiService } from '../../../services/apiService'
 import { useSeasonContext } from '../../../context/useSeasonContext'
@@ -56,11 +56,11 @@ function PlatformIcon({ platform, size = 18 }) {
 
 const EMPTY = { name: '', email: '', subject: '', timeline: '', message: '' }
 
-// Stored as the message subject, so an enquiry is sorted at a glance.
-const NEEDS = [
-  'Automate a workflow',
-  'Build a web or mobile app',
-  'Fix or extend an existing automation',
+// Fallback options if no services are configured yet.
+const DEFAULT_NEEDS = [
+  'Build a web, mobile, or desktop system',
+  'Python or workflow automation',
+  'QA testing & system evaluation',
   'Something else',
 ]
 
@@ -71,9 +71,21 @@ const TIMELINES = [
   'Just exploring',
 ]
 
-export default function Contact({ about, socialLinks }) {
+export default function Contact({ about, socialLinks, services = [] }) {
   const { config: seasonConfig } = useSeasonContext()
   const { theme } = useTheme()
+
+  const needs = useMemo(() => {
+    const titles = (Array.isArray(services) ? services : [])
+      .filter((s) => s && s.is_visible !== false && String(s.title || '').trim())
+      .map((s) => String(s.title).trim())
+    if (!titles.length) return DEFAULT_NEEDS
+    const unique = [...new Set(titles)]
+    if (!unique.some((t) => t.toLowerCase() === 'something else')) {
+      unique.push('Something else')
+    }
+    return unique
+  }, [services])
 
   const primary = theme?.primary_color || seasonConfig?.colors?.primary || '#6366f1'
   const accent  = theme?.accent_color  || seasonConfig?.colors?.accent  || '#4da6ff'
@@ -152,7 +164,7 @@ export default function Contact({ about, socialLinks }) {
           </span>
           <h2 className="contact-title">Let&apos;s Work Together</h2>
           <p className="contact-subtitle">
-            Tell me what you&apos;d like to automate or build. A few lines is plenty to start, or copy my email and write directly.
+            Tell me what you&apos;d like to build, automate, or test. A few lines is plenty to start, or copy my email and write directly.
           </p>
         </div>
 
@@ -287,7 +299,7 @@ export default function Contact({ about, socialLinks }) {
                       required
                     >
                       <option value="" disabled>Choose one</option>
-                      {NEEDS.map((need) => <option key={need} value={need}>{need}</option>)}
+                      {needs.map((need) => <option key={need} value={need}>{need}</option>)}
                     </select>
                   </div>
                   <div className="contact-field">
@@ -310,7 +322,7 @@ export default function Contact({ about, socialLinks }) {
                     name="message"
                     value={formData.message}
                     onChange={handleChange}
-                    placeholder="Which tools do you use today, and what should happen automatically?"
+                    placeholder="Share what you're working on, the tools involved, or what problem you want solved."
                     rows={5}
                     maxLength={4900}
                     required
