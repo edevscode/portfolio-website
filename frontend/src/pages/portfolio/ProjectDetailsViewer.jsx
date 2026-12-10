@@ -1,9 +1,19 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { Link, useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, ExternalLink, Maximize2, Mail } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Maximize2,
+  Mail,
+  Play,
+} from 'lucide-react'
 import { apiService } from '../../services/apiService'
 import { cache, CACHE_KEYS, CACHE_TTL } from '../../services/cache'
 import { safeHref } from '../../utils/sanitize'
+import { previewText } from '../../utils/text'
 import {
   cloudinaryImage,
   cloudinarySrcSet,
@@ -14,10 +24,6 @@ import {
   warmProjectMedia,
   PROJECT_COVER_WIDTHS,
   PROJECT_COVER_SIZES,
-  GALLERY_HERO_WIDTHS,
-  GALLERY_HERO_SIZES,
-  GALLERY_CELL_WIDTHS,
-  GALLERY_CELL_SIZES,
   LIGHTBOX_WIDTHS,
   LIGHTBOX_SIZES,
 } from '../../utils/media'
@@ -51,20 +57,33 @@ function warmLightboxImage(src) {
   })
 }
 
-function OptimizedVideo({ src, caption }) {
+function warmStageSlide(slide) {
+  if (!slide?.src) return
+  if (slide.type === 'video') {
+    const poster = cloudinaryVideoPoster(slide.src, { width: 960 })
+    if (poster) preloadImage(poster)
+    return
+  }
+  preloadImage(cloudinaryImage(slide.src, { width: 1280 }), {
+    srcSet: cloudinarySrcSet(slide.src, PROJECT_COVER_WIDTHS),
+    sizes: PROJECT_COVER_SIZES,
+  })
+}
+
+function OptimizedVideo({ src, autoPlay = false }) {
   const optimizedSrc = useMemo(() => cloudinaryVideo(src, { width: 1280 }), [src])
   const poster = useMemo(() => cloudinaryVideoPoster(src, { width: 960 }), [src])
   const [useRaw, setUseRaw] = useState(false)
   const videoRef = useRef(null)
-  const playRequestedRef = useRef(false)
+  const playRequestedRef = useRef(autoPlay)
 
   const activeSrc = useRaw || !optimizedSrc ? src : optimizedSrc
 
   useEffect(() => {
-    if (useRaw && playRequestedRef.current && videoRef.current) {
+    if ((useRaw || autoPlay) && playRequestedRef.current && videoRef.current) {
       videoRef.current.play().catch(() => {})
     }
-  }, [useRaw])
+  }, [useRaw, autoPlay])
 
   const handlePlay = () => {
     playRequestedRef.current = true
@@ -79,25 +98,18 @@ function OptimizedVideo({ src, caption }) {
   }
 
   return (
-    <>
-      <video
-        ref={videoRef}
-        key={activeSrc}
-        src={activeSrc}
-        poster={poster || undefined}
-        controls
-        playsInline
-        preload={poster ? 'none' : 'metadata'}
-        onPlay={handlePlay}
-        onError={handleError}
-        className="gallery-cell-video"
-      />
-      {caption && (
-        <div className="gallery-cell-caption gallery-cell-caption--video">
-          {caption}
-        </div>
-      )}
-    </>
+    <video
+      ref={videoRef}
+      key={activeSrc}
+      src={activeSrc}
+      poster={poster || undefined}
+      controls
+      playsInline
+      preload={autoPlay ? 'auto' : (poster ? 'none' : 'metadata')}
+      onPlay={handlePlay}
+      onError={handleError}
+      className="pd-stage-video"
+    />
   )
 }
 
@@ -108,13 +120,26 @@ function ProjectSkeleton() {
         <div className="pd-skel-bar pd-skel-back" />
       </div>
       <div className="pd-skel-main">
-        <div className="pd-skel-bar pd-skel-tag" />
-        <div className="pd-skel-bar pd-skel-title" />
-        <div className="pd-skel-actions">
-          <div className="pd-skel-bar pd-skel-pill" />
-          <div className="pd-skel-bar pd-skel-pill" />
+        <div className="pd-skel-showcase">
+          <div className="pd-skel-stage-col">
+            <div className="pd-skel-cover" />
+            <div className="pd-skel-thumbs">
+              <div className="pd-skel-bar pd-skel-thumb" />
+              <div className="pd-skel-bar pd-skel-thumb" />
+              <div className="pd-skel-bar pd-skel-thumb" />
+            </div>
+          </div>
+          <div className="pd-skel-info-col">
+            <div className="pd-skel-bar pd-skel-tag" />
+            <div className="pd-skel-bar pd-skel-title" />
+            <div className="pd-skel-bar pd-skel-line" />
+            <div className="pd-skel-bar pd-skel-line pd-skel-line--short" />
+            <div className="pd-skel-actions">
+              <div className="pd-skel-bar pd-skel-pill" />
+              <div className="pd-skel-bar pd-skel-pill" />
+            </div>
+          </div>
         </div>
-        <div className="pd-skel-cover" />
         <div className="pd-skel-body" />
       </div>
     </div>
@@ -270,6 +295,9 @@ export default function ProjectDetailsViewer() {
   const { config: seasonConfig } = useSeasonContext()
 
   const [lightboxIdx, setLightboxIdx] = useState(null)
+  const [selection, setSelection] = useState({ slug: null, index: 0, autoPlayVideo: false })
+  const [portraitSrcs, setPortraitSrcs] = useState(() => new Set())
+  const stageRef = useRef(null)
 
   const colors = theme ? {
     primary: theme.primary_color || seasonConfig?.colors?.primary || '#1a472a',
@@ -321,47 +349,99 @@ export default function ProjectDetailsViewer() {
     loadData()
   }, [loadData])
 
-  const items = useMemo(() => {
+  // Unified showcase slides: cover first (matches the clicked card for instant visual continuity),
+  // followed by deduplicated gallery screenshots, then demo videos.
+  const slides = useMemo(() => {
     if (!project) return []
     const arr = []
+    const seenImages = new Set()
+
+    const cover = normalizeMediaUrl(project.thumbnail)
+    const rawImages = []
 
     if (Array.isArray(project.image_items) && project.image_items.length > 0) {
       project.image_items
         .slice()
         .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-        .forEach((it) => arr.push({ src: normalizeMediaUrl(it.image), caption: it.caption || '', type: 'image' }))
+        .forEach((it) => {
+          const src = normalizeMediaUrl(it.image)
+          if (src) rawImages.push({ src, caption: it.caption || '', type: 'image' })
+        })
     } else if (Array.isArray(project.images) && project.images.length > 0) {
-      project.images.forEach((src) => arr.push({ src: normalizeMediaUrl(src), caption: '', type: 'image' }))
+      project.images.forEach((raw) => {
+        const src = normalizeMediaUrl(raw)
+        if (src) rawImages.push({ src, caption: '', type: 'image' })
+      })
     }
+
+    if (cover) {
+      const matchingGallery = rawImages.find((it) => it.src === cover)
+      arr.push({
+        src: cover,
+        caption: matchingGallery?.caption || '',
+        alt: project.title || 'Project preview',
+        type: 'image',
+        isCover: true,
+      })
+      seenImages.add(cover)
+    }
+
+    rawImages.forEach((it) => {
+      if (seenImages.has(it.src)) return
+      seenImages.add(it.src)
+      arr.push({ ...it, alt: it.caption || project.title || 'Project screenshot' })
+    })
 
     if (Array.isArray(project.video_items) && project.video_items.length > 0) {
       project.video_items
         .slice()
         .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-        .forEach((it) => arr.push({ src: normalizeMediaUrl(it.video), caption: it.caption || '', type: 'video' }))
+        .forEach((it) => {
+          const src = normalizeMediaUrl(it.video)
+          if (src) {
+            arr.push({
+              src,
+              caption: it.caption || '',
+              alt: it.caption || `${project.title || 'Project'} demo video`,
+              type: 'video',
+            })
+          }
+        })
     }
 
-    const seen = new Set()
-    return arr.filter((it) => {
-      if (it.type === 'video') return true
-      if (seen.has(it.src)) return false
-      seen.add(it.src)
-      return true
-    })
+    return arr
   }, [project])
 
-  const coverUrl = useMemo(() => normalizeMediaUrl(project?.thumbnail), [project?.thumbnail])
-  const showGallery = items.length > 0
-  const showCoverFrame = Boolean(coverUrl && (!showGallery || !items.some((it) => it.src === coverUrl)))
+  const slugStr = String(slug)
+  const activeIdx = selection.slug === slugStr
+    ? clamp(selection.index, 0, Math.max(0, slides.length - 1))
+    : 0
+  const autoPlayVideo = selection.slug === slugStr && selection.autoPlayVideo
+  const activeSlide = slides[activeIdx] || null
 
-  // Include cover image in lightbox list so clicking the hero cover opens zoomable view too
-  const lightboxImages = useMemo(() => {
-    const galleryImgs = items.filter((it) => it.type === 'image')
-    if (showCoverFrame && coverUrl && !galleryImgs.some((it) => it.src === coverUrl)) {
-      return [{ src: coverUrl, caption: project?.title || '', alt: project?.title || 'Project cover', type: 'image' }, ...galleryImgs]
-    }
-    return galleryImgs
-  }, [items, showCoverFrame, coverUrl, project?.title])
+  const selectSlide = useCallback((index, { playVideo = false } = {}) => {
+    setSelection({ slug: slugStr, index, autoPlayVideo: playVideo })
+  }, [slugStr])
+
+  const stepSlide = useCallback((delta) => {
+    if (slides.length <= 1) return
+    const nextIdx = (activeIdx + delta + slides.length) % slides.length
+    setSelection({ slug: slugStr, index: nextIdx, autoPlayVideo: false })
+  }, [activeIdx, slides.length, slugStr])
+
+  // Warm adjacent slides so clicking next/prev or thumbnails feels instant
+  useEffect(() => {
+    if (slides.length <= 1) return
+    const nextSlide = slides[(activeIdx + 1) % slides.length]
+    const prevSlide = slides[(activeIdx - 1 + slides.length) % slides.length]
+    if (nextSlide) warmStageSlide(nextSlide)
+    if (prevSlide) warmStageSlide(prevSlide)
+  }, [slides, activeIdx])
+
+  const lightboxImages = useMemo(
+    () => slides.filter((s) => s.type === 'image'),
+    [slides]
+  )
 
   const openLightbox = useCallback((src) => {
     const idx = lightboxImages.findIndex((it) => it.src === src)
@@ -371,6 +451,29 @@ export default function ProjectDetailsViewer() {
   const closeLightbox = useCallback(() => setLightboxIdx(null), [])
   const prevImage = useCallback(() => setLightboxIdx((i) => Math.max(0, i - 1)), [])
   const nextImage = useCallback(() => setLightboxIdx((i) => Math.min(lightboxImages.length - 1, i + 1)), [lightboxImages.length])
+
+  const firstVideoIndex = useMemo(
+    () => slides.findIndex((s) => s.type === 'video'),
+    [slides]
+  )
+
+  const handleWatchDemo = useCallback(() => {
+    if (firstVideoIndex === -1) return
+    selectSlide(firstVideoIndex, { playVideo: true })
+    stageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [firstVideoIndex, selectSlide])
+
+  const handleStageImgLoad = useCallback((src, e) => {
+    const { naturalWidth: w, naturalHeight: h } = e.currentTarget
+    if (w && h && h > w * 1.05) {
+      setPortraitSrcs((prev) => {
+        if (prev.has(src)) return prev
+        const next = new Set(prev)
+        next.add(src)
+        return next
+      })
+    }
+  }, [])
 
   const brandName = portfolio?.about?.hero_name?.trim() || 'Eron Dave Geronimo'
   const contactEmail = portfolio?.about?.email?.trim() || ''
@@ -411,12 +514,32 @@ export default function ProjectDetailsViewer() {
 
   if (!project) return null
 
-  const totalMedia = items.length
-  const imgCount = items.filter((it) => it.type === 'image').length
-  const vidCount = items.filter((it) => it.type === 'video').length
+  const imgCount = slides.filter((it) => it.type === 'image').length
+  const vidCount = slides.filter((it) => it.type === 'video').length
   const liveUrl = safeHref(project.url)
   const githubUrl = safeHref(project.github_url)
   const typeLabel = TYPE_LABELS[project.project_type] || 'Project'
+  const leadSummary = previewText(project.description)
+  const hasFullOverview = Boolean(project.description && project.description.trim().length > 0)
+  const isCurrentPortrait = Boolean(activeSlide?.type === 'image' && portraitSrcs.has(activeSlide.src))
+
+  // Build concise, factual proof specs for the Decision Panel
+  const proofSpecs = []
+  if (imgCount > 0) proofSpecs.push(`${imgCount} screenshot${imgCount !== 1 ? 's' : ''}`)
+  if (vidCount > 0) proofSpecs.push(`${vidCount} video demo${vidCount !== 1 ? 's' : ''}`)
+  if (liveUrl) proofSpecs.push('Live site')
+  if (githubUrl) proofSpecs.push('Source code')
+
+  const handleGalleryKeyDown = (e) => {
+    if (slides.length <= 1) return
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault()
+      stepSlide(-1)
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault()
+      stepSlide(1)
+    }
+  }
 
   return (
     <div className="project-details-page portfolio-root" style={{ backgroundColor: 'var(--theme-bg)', color: 'var(--theme-text)' }}>
@@ -448,157 +571,294 @@ export default function ProjectDetailsViewer() {
 
       <main className="project-details-main container">
 
-        {/* Editorial Hero Header */}
-        <header className="project-details-hero">
-          <div className="pd-hero-meta">
-            <span className="pd-type-pill">{typeLabel}</span>
-            {project.is_featured && (
-              <span className="pd-featured-pill">Featured</span>
-            )}
-          </div>
+        {/* ── Above-the-Fold Product Showcase (Visual Stage + Sticky Decision Panel) ── */}
+        <section className={`pd-showcase${slides.length === 0 ? ' pd-showcase--no-media' : ''}`}>
 
-          <h1>{project.title}</h1>
+          {/* Left Column: Interactive Media Stage + Thumbnail Filmstrip */}
+          {slides.length > 0 && activeSlide && (
+            <div
+              className="pd-gallery-col"
+              ref={stageRef}
+              onKeyDown={handleGalleryKeyDown}
+            >
+              <div
+                className={[
+                  'pd-stage',
+                  activeSlide.type === 'video' ? 'pd-stage--video' : 'pd-stage--image',
+                  isCurrentPortrait ? 'pd-stage--portrait' : '',
+                ].filter(Boolean).join(' ')}
+                data-seasonal-surface=""
+              >
+                {activeSlide.type === 'video' ? (
+                  <OptimizedVideo
+                    key={activeSlide.src}
+                    src={activeSlide.src}
+                    autoPlay={autoPlayVideo}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    className="pd-stage-img-btn"
+                    onClick={() => openLightbox(activeSlide.src)}
+                    onMouseEnter={() => warmLightboxImage(activeSlide.src)}
+                    onFocus={() => warmLightboxImage(activeSlide.src)}
+                    aria-label={`Inspect ${activeSlide.caption || project.title} fullscreen`}
+                  >
+                    {isCurrentPortrait && (
+                      <img
+                        src={cloudinaryImage(activeSlide.src, { width: 80 })}
+                        alt=""
+                        aria-hidden="true"
+                        className="pd-stage-backdrop"
+                        decoding="async"
+                      />
+                    )}
+                    <img
+                      key={activeSlide.src}
+                      src={cloudinaryImage(activeSlide.src, { width: 1280 })}
+                      srcSet={cloudinarySrcSet(activeSlide.src, PROJECT_COVER_WIDTHS)}
+                      sizes={PROJECT_COVER_SIZES}
+                      alt={activeSlide.alt || project.title}
+                      className="pd-stage-img"
+                      loading="eager"
+                      fetchPriority={activeIdx === 0 ? 'high' : undefined}
+                      decoding="async"
+                      onLoad={(e) => handleStageImgLoad(activeSlide.src, e)}
+                    />
+                    <span className="pd-stage-zoom" aria-hidden="true">
+                      <Maximize2 size={14} />
+                      <span>Zoom</span>
+                    </span>
+                  </button>
+                )}
 
-          {(liveUrl || githubUrl) && (
-            <div className="project-details-links">
-              {liveUrl && (
-                <a href={liveUrl} target="_blank" rel="noopener noreferrer" className="pill-btn pill-btn--accent">
-                  <span>Live Site</span>
-                  <ExternalLink size={14} aria-hidden="true" />
-                </a>
-              )}
-              {githubUrl && (
-                <a href={githubUrl} target="_blank" rel="noopener noreferrer" className="pill-btn pill-btn--primary">
-                  <span>View Source</span>
-                  <ExternalLink size={14} aria-hidden="true" />
-                </a>
+                {slides.length > 1 && (
+                  <>
+                    <div className="pd-stage-counter" aria-live="polite">
+                      {activeIdx + 1} / {slides.length}
+                    </div>
+                    <button
+                      type="button"
+                      className="pd-stage-arrow pd-stage-arrow--prev"
+                      onClick={() => stepSlide(-1)}
+                      aria-label="Previous media"
+                    >
+                      <ChevronLeft size={18} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="pd-stage-arrow pd-stage-arrow--next"
+                      onClick={() => stepSlide(1)}
+                      aria-label="Next media"
+                    >
+                      <ChevronRight size={18} aria-hidden="true" />
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {/* Clean caption & inspect strip below stage (never obscures video controls) */}
+              <div className="pd-stage-bar">
+                <p className="pd-stage-caption">
+                  {activeSlide.caption || (
+                    activeSlide.type === 'video'
+                      ? 'Interactive demo recording'
+                      : activeSlide.isCover
+                        ? 'Project preview'
+                        : `Screenshot ${activeIdx + 1} of ${slides.length}`
+                  )}
+                </p>
+                {activeSlide.type === 'image' && (
+                  <button
+                    type="button"
+                    className="pd-stage-fullscreen-link"
+                    onClick={() => openLightbox(activeSlide.src)}
+                    onMouseEnter={() => warmLightboxImage(activeSlide.src)}
+                  >
+                    <Maximize2 size={13} aria-hidden="true" />
+                    <span>Fullscreen</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Horizontal Thumbnail Filmstrip */}
+              {slides.length > 1 && (
+                <div className="pd-filmstrip" role="tablist" aria-label="Project media gallery">
+                  {slides.map((slide, idx) => {
+                    const isSelected = idx === activeIdx
+                    const thumbUrl = slide.type === 'video'
+                      ? cloudinaryVideoPoster(slide.src, { width: 240 })
+                      : cloudinaryImage(slide.src, { width: 240, height: 160, crop: 'fill' })
+
+                    return (
+                      <button
+                        key={`${slide.type}-${slide.src}-${idx}`}
+                        type="button"
+                        role="tab"
+                        aria-selected={isSelected}
+                        aria-label={
+                          slide.type === 'video'
+                            ? `Play demo video${slide.caption ? `: ${slide.caption}` : ''}`
+                            : `Show screenshot ${idx + 1}${slide.caption ? `: ${slide.caption}` : ''}`
+                        }
+                        className={`pd-thumb${isSelected ? ' is-active' : ''}${slide.type === 'video' ? ' pd-thumb--video' : ''}`}
+                        onClick={() => selectSlide(idx, { playVideo: false })}
+                        onMouseEnter={() => warmStageSlide(slide)}
+                        onFocus={() => warmStageSlide(slide)}
+                      >
+                        {thumbUrl ? (
+                          <img
+                            src={thumbUrl}
+                            alt=""
+                            className="pd-thumb-img"
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        ) : (
+                          <span className="pd-thumb-fallback" aria-hidden="true">
+                            <Play size={16} fill="currentColor" />
+                          </span>
+                        )}
+                        {slide.type === 'video' && (
+                          <span className="pd-thumb-play" aria-hidden="true">
+                            <Play size={11} fill="currentColor" />
+                            <span>Demo</span>
+                          </span>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
               )}
             </div>
           )}
-        </header>
 
-        {/* Cover Showcase Frame (ensures every project type shows its visual preview) */}
-        {showCoverFrame && (
-          <figure className="pd-cover-wrap">
-            <button
-              type="button"
-              className="pd-cover-btn"
-              data-seasonal-surface=""
-              onClick={() => openLightbox(coverUrl)}
-              onMouseEnter={() => warmLightboxImage(coverUrl)}
-              onFocus={() => warmLightboxImage(coverUrl)}
-              aria-label={`Inspect ${project.title} preview image`}
-            >
-              <img
-                src={cloudinaryImage(coverUrl, { width: 1280 })}
-                srcSet={cloudinarySrcSet(coverUrl, PROJECT_COVER_WIDTHS)}
-                sizes={PROJECT_COVER_SIZES}
-                alt={project.title}
-                className="pd-cover-img"
-                loading="eager"
-                fetchPriority="high"
-                decoding="async"
-              />
-              <span className="pd-cover-zoom" aria-hidden="true">
-                <Maximize2 size={15} />
-                <span>Inspect</span>
-              </span>
-            </button>
-          </figure>
-        )}
+          {/* Right Column: Sticky Decision Panel */}
+          <aside className="pd-info-col">
+            <div className="pd-hero-meta">
+              <span className="pd-type-pill">{typeLabel}</span>
+              {project.is_featured && (
+                <span className="pd-featured-pill">Featured</span>
+              )}
+            </div>
 
-        {/* Description */}
-        {project.description && (
-          <section className="project-details-description">
-            <div className="pd-section-tag">Overview</div>
+            <h1 className="pd-title">{project.title}</h1>
+
+            {leadSummary && (
+              <p className="pd-lead">{leadSummary}</p>
+            )}
+
+            {proofSpecs.length > 0 && (
+              <div className="pd-specs" aria-label="Project highlights">
+                {proofSpecs.map((spec, i) => (
+                  <React.Fragment key={spec}>
+                    {i > 0 && <span className="pd-spec-dot" aria-hidden="true">·</span>}
+                    <span className="pd-spec-item">{spec}</span>
+                  </React.Fragment>
+                ))}
+              </div>
+            )}
+
+            {/* Clear Action Hierarchy: 1 Primary CTA + Calm Secondary Actions */}
+            <div className="pd-actions">
+              {liveUrl ? (
+                <a
+                  href={liveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="pd-btn pd-btn--primary"
+                >
+                  <span>Visit Live Site</span>
+                  <ExternalLink size={15} aria-hidden="true" />
+                </a>
+              ) : firstVideoIndex !== -1 ? (
+                <button
+                  type="button"
+                  className="pd-btn pd-btn--primary"
+                  onClick={handleWatchDemo}
+                >
+                  <Play size={15} fill="currentColor" aria-hidden="true" />
+                  <span>Watch Demo Video</span>
+                </button>
+              ) : githubUrl ? (
+                <a
+                  href={githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="pd-btn pd-btn--primary"
+                >
+                  <span>View Source Code</span>
+                  <ExternalLink size={15} aria-hidden="true" />
+                </a>
+              ) : activeSlide?.type === 'image' ? (
+                <button
+                  type="button"
+                  className="pd-btn pd-btn--primary"
+                  onClick={() => openLightbox(activeSlide.src)}
+                  onMouseEnter={() => warmLightboxImage(activeSlide.src)}
+                >
+                  <Maximize2 size={15} aria-hidden="true" />
+                  <span>{imgCount > 1 ? 'Inspect Screenshots' : 'Inspect Preview'}</span>
+                </button>
+              ) : null}
+
+              <div className="pd-actions-secondary">
+                {liveUrl && firstVideoIndex !== -1 && (
+                  <button
+                    type="button"
+                    className="pd-btn pd-btn--outline"
+                    onClick={handleWatchDemo}
+                  >
+                    <Play size={14} fill="currentColor" aria-hidden="true" />
+                    <span>Watch Demo</span>
+                  </button>
+                )}
+
+                {githubUrl && (liveUrl || firstVideoIndex !== -1) && (
+                  <a
+                    href={githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="pd-btn pd-btn--outline"
+                  >
+                    <span>Source Code</span>
+                    <ExternalLink size={14} aria-hidden="true" />
+                  </a>
+                )}
+
+                {hasFullOverview && (
+                  <a href="#pd-overview" className="pd-btn pd-btn--ghost">
+                    <span>Full overview</span>
+                  </a>
+                )}
+              </div>
+            </div>
+
+            <div className="pd-inquire-row">
+              <span>Need something similar?</span>
+              <Link to="/#contact" className="pd-inquire-link">
+                <span>Let&apos;s talk</span>
+                <ArrowRight size={13} aria-hidden="true" />
+              </Link>
+            </div>
+          </aside>
+        </section>
+
+        {/* ── Full Project Overview ── */}
+        {hasFullOverview && (
+          <section id="pd-overview" className="project-details-description">
+            <div className="pd-section-tag">Project Overview</div>
             <Prose style={{ color: 'var(--theme-surface-text)' }}>{project.description}</Prose>
           </section>
         )}
 
-        {/* Gallery */}
-        {showGallery && (
-          <section className="project-details-gallery">
-            <div className="gallery-header">
-              <h2>{vidCount > 0 && imgCount === 0 ? 'Demo Video' : vidCount > 0 ? 'Screenshots & Demo' : 'Screenshots'}</h2>
-              <div className="gallery-meta">
-                {imgCount > 0 && <span className="gallery-chip">{imgCount} photo{imgCount !== 1 ? 's' : ''}</span>}
-                {vidCount > 0 && <span className="gallery-chip">{vidCount} video{vidCount !== 1 ? 's' : ''}</span>}
-              </div>
-            </div>
-
-            <div className="gallery-bento">
-              {items.map((it, idx) => {
-                const isHero = idx === 0 && totalMedia > 1
-                const cellClass = [
-                  'gallery-cell',
-                  isHero ? 'gallery-cell--hero' : '',
-                  it.type === 'video' ? 'gallery-cell--video' : 'gallery-cell--image',
-                ].filter(Boolean).join(' ')
-                const imgWidths = isHero ? GALLERY_HERO_WIDTHS : GALLERY_CELL_WIDTHS
-                const imgSizes = isHero ? GALLERY_HERO_SIZES : GALLERY_CELL_SIZES
-
-                return (
-                  <div key={`${it.type}-${it.src}-${idx}`} className={cellClass}>
-                    {it.type === 'video' ? (
-                      <OptimizedVideo key={it.src} src={it.src} caption={it.caption} />
-                    ) : (
-                      <div
-                        className="gallery-cell-inner"
-                        onClick={() => openLightbox(it.src)}
-                        onMouseEnter={() => warmLightboxImage(it.src)}
-                        onFocus={() => warmLightboxImage(it.src)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault()
-                            openLightbox(it.src)
-                          }
-                        }}
-                        aria-label={`View image${it.caption ? `: ${it.caption}` : ''}`}
-                      >
-                        <img
-                          src={cloudinaryImage(it.src, { width: isHero ? 1280 : 720 })}
-                          srcSet={cloudinarySrcSet(it.src, imgWidths)}
-                          sizes={imgSizes}
-                          alt={it.caption || `${project.title} — ${idx + 1}`}
-                          className="gallery-cell-img"
-                          loading={idx === 0 ? 'eager' : 'lazy'}
-                          decoding="async"
-                        />
-                        <div className="gallery-cell-overlay">
-                          <div className="gallery-cell-overlay-bg" />
-                          <div className="gallery-cell-overlay-content">
-                            {it.caption && <p className="gallery-cell-caption-text">{it.caption}</p>}
-                            <div className="gallery-cell-zoom-icon" style={{ borderColor: 'rgba(255,255,255,0.6)' }}>
-                              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round">
-                                <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-                              </svg>
-                            </div>
-                          </div>
-                          {isHero && (
-                            <div className="gallery-cell-hero-badge" style={{ backgroundColor: 'var(--accent-color)', color: 'var(--theme-on-accent)' }}>
-                              Featured
-                            </div>
-                          )}
-                        </div>
-                        <div className="gallery-cell-index">{idx + 1}</div>
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          </section>
-        )}
-
-        {/* Call to action: a reader who got this far is interested */}
+        {/* ── Call to action ── */}
         <section className="pd-cta" aria-labelledby="pd-cta-title">
           <div className="pd-cta-copy">
-            <h2 id="pd-cta-title">Want something like this for your team?</h2>
+            <h2 id="pd-cta-title">Need something similar built?</h2>
             <p>
-              Tell me which tools you use and what you&apos;d like to happen automatically,
-              and we&apos;ll take it from there.
+              Share what you&apos;re trying to build or automate — I&apos;ll get back to you
+              with a clear, practical plan.
             </p>
           </div>
           <div className="pd-cta-actions">
@@ -615,7 +875,7 @@ export default function ProjectDetailsViewer() {
           </div>
         </section>
 
-        {/* Previous / Next Project Switcher */}
+        {/* ── Visual Previous / Next Project Switcher ── */}
         {(prevProject || nextProject) && (
           <nav className="pd-more-projects" aria-label="More projects">
             {prevProject ? (
@@ -625,10 +885,22 @@ export default function ProjectDetailsViewer() {
                 onMouseEnter={() => warmProjectMedia(prevProject)}
                 onFocus={() => warmProjectMedia(prevProject)}
               >
-                <span className="pd-more-dir">
-                  <ArrowLeft size={13} aria-hidden="true" /> Previous Project
-                </span>
-                <span className="pd-more-title">{prevProject.title}</span>
+                {prevProject.thumbnail && (
+                  <img
+                    src={cloudinaryImage(normalizeMediaUrl(prevProject.thumbnail), { width: 180, height: 120, crop: 'fill' })}
+                    alt=""
+                    className="pd-more-thumb"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
+                <div className="pd-more-copy">
+                  <span className="pd-more-dir">
+                    <ArrowLeft size={13} aria-hidden="true" /> Previous Project
+                  </span>
+                  <span className="pd-more-title">{prevProject.title}</span>
+                  <span className="pd-more-type">{TYPE_LABELS[prevProject.project_type] || 'Project'}</span>
+                </div>
               </Link>
             ) : <div />}
 
@@ -639,10 +911,22 @@ export default function ProjectDetailsViewer() {
                 onMouseEnter={() => warmProjectMedia(nextProject)}
                 onFocus={() => warmProjectMedia(nextProject)}
               >
-                <span className="pd-more-dir">
-                  Next Project <ArrowRight size={13} aria-hidden="true" />
-                </span>
-                <span className="pd-more-title">{nextProject.title}</span>
+                <div className="pd-more-copy">
+                  <span className="pd-more-dir">
+                    Next Project <ArrowRight size={13} aria-hidden="true" />
+                  </span>
+                  <span className="pd-more-title">{nextProject.title}</span>
+                  <span className="pd-more-type">{TYPE_LABELS[nextProject.project_type] || 'Project'}</span>
+                </div>
+                {nextProject.thumbnail && (
+                  <img
+                    src={cloudinaryImage(normalizeMediaUrl(nextProject.thumbnail), { width: 180, height: 120, crop: 'fill' })}
+                    alt=""
+                    className="pd-more-thumb"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
               </Link>
             )}
           </nav>

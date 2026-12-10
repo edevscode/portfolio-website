@@ -14,10 +14,6 @@ const isTransformSegment = (segment) => segment.split(',').every((part) => TRANS
 // rendered by ProjectDetailsViewer.
 export const PROJECT_COVER_WIDTHS = [640, 960, 1280, 1600]
 export const PROJECT_COVER_SIZES = '(max-width: 768px) 100vw, 960px'
-export const GALLERY_HERO_WIDTHS = [640, 960, 1280, 1440]
-export const GALLERY_HERO_SIZES = '(max-width: 768px) 100vw, 660px'
-export const GALLERY_CELL_WIDTHS = [480, 720, 960]
-export const GALLERY_CELL_SIZES = '(max-width: 768px) 50vw, 330px'
 export const LIGHTBOX_WIDTHS = [1200, 1600, 2000]
 export const LIGHTBOX_SIZES = '96vw'
 
@@ -162,27 +158,19 @@ export function warmProjectMedia(project) {
   const firstGalleryImg = resolveMediaUrl(
     imageItems[0]?.image || (Array.isArray(project.images) ? project.images[0] : '')
   )
-  const legacyImagesCount = imageItems.length === 0 && Array.isArray(project.images) ? project.images.length : 0
-  const totalMedia = imageItems.length + legacyImagesCount + videoItems.length
-  const coverInGallery = Boolean(
-    cover && (
-      imageItems.some((it) => resolveMediaUrl(it.image) === cover) ||
-      (Array.isArray(project.images) && project.images.some((src) => resolveMediaUrl(src) === cover))
-    )
-  )
 
-  if (cover && (totalMedia === 0 || !coverInGallery)) {
-    preloadImage(cloudinaryImage(cover, { width: 1280 }), {
-      srcSet: cloudinarySrcSet(cover, PROJECT_COVER_WIDTHS),
+  const primaryStageImg = cover || firstGalleryImg
+  if (primaryStageImg) {
+    preloadImage(cloudinaryImage(primaryStageImg, { width: 1280 }), {
+      srcSet: cloudinarySrcSet(primaryStageImg, PROJECT_COVER_WIDTHS),
       sizes: PROJECT_COVER_SIZES,
     })
   }
 
-  if (firstGalleryImg) {
-    const isHero = totalMedia > 1
-    preloadImage(cloudinaryImage(firstGalleryImg, { width: isHero ? 1280 : 720 }), {
-      srcSet: cloudinarySrcSet(firstGalleryImg, isHero ? GALLERY_HERO_WIDTHS : GALLERY_CELL_WIDTHS),
-      sizes: isHero ? GALLERY_HERO_SIZES : GALLERY_CELL_SIZES,
+  if (firstGalleryImg && firstGalleryImg !== primaryStageImg) {
+    preloadImage(cloudinaryImage(firstGalleryImg, { width: 1280 }), {
+      srcSet: cloudinarySrcSet(firstGalleryImg, PROJECT_COVER_WIDTHS),
+      sizes: PROJECT_COVER_SIZES,
     })
   }
 

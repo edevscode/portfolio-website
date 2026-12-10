@@ -230,6 +230,27 @@
   user-select: none;
 }
 
+.pcard-demo-pill {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  pointer-events: none;
+}
+
 /* Subtle corner arrow cue on hover */
 .pcard-media-cue {
   position: absolute;
@@ -364,21 +385,36 @@
 }
 
 .pcard-link--github {
-  background: #1b1f23;
-  color: #fff;
+  background: var(--theme-tint);
+  color: var(--theme-heading);
+  border: 1px solid var(--theme-border-strong);
+}
+
+.pcard-link--github:hover {
+  border-color: var(--theme-heading);
+  opacity: 1;
 }
 
 .pcard-link--details {
   background: transparent;
   color: var(--theme-heading);
-  border: 1.5px solid var(--theme-border-strong);
+  border: 1px solid transparent;
+  padding-inline: 8px;
   margin-left: auto;
 }
 
 .pcard-link--details:hover {
-  border-color: var(--theme-heading);
+  color: var(--theme-accent-text);
   background: var(--theme-tint);
   opacity: 1;
+}
+
+.pcard-link--details svg {
+  transition: transform 0.18s ease;
+}
+
+.pcard-link--details:hover svg {
+  transform: translateX(2px);
 }
 
 /* ── Legacy modal (kept for back-compat) ─────────────────────────────────── */

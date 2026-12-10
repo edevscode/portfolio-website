@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, Play } from 'lucide-react'
 import { safeHref } from '../../../utils/sanitize'
 import { cloudinaryImage, cloudinarySrcSet, resolveMediaUrl, warmProjectMedia } from '../../../utils/media'
 import { previewText } from '../../../utils/text'
@@ -47,6 +47,7 @@ function ProjectCard({ project, spotlight = false, eager = false, showFeaturedTa
 
   const liveUrl = safeHref(project.url)
   const githubUrl = safeHref(project.github_url)
+  const hasVideo = Array.isArray(project.video_items) && project.video_items.length > 0
 
   const handleWarm = () => warmProjectMedia(project)
 
@@ -103,6 +104,13 @@ function ProjectCard({ project, spotlight = false, eager = false, showFeaturedTa
             </div>
           )}
 
+          {hasVideo && (
+            <span className="pcard-demo-pill" aria-label="Includes video demo">
+              <Play size={10} fill="currentColor" aria-hidden="true" />
+              <span>Demo</span>
+            </span>
+          )}
+
           <span className="pcard-media-cue" aria-hidden="true">
             <ArrowUpRight size={15} />
           </span>
@@ -129,7 +137,7 @@ function ProjectCard({ project, spotlight = false, eager = false, showFeaturedTa
         )}
 
         <div className="pcard-links">
-          {liveUrl && (
+          {liveUrl ? (
             <a
               href={liveUrl}
               target="_blank"
@@ -144,6 +152,26 @@ function ProjectCard({ project, spotlight = false, eager = false, showFeaturedTa
               </svg>
               Live Site
             </a>
+          ) : (
+            <Link
+              to={detailPath}
+              className="pcard-link pcard-link--primary"
+              style={{ backgroundColor: 'var(--primary-color)', color: 'var(--theme-on-primary)' }}
+            >
+              {hasVideo ? (
+                <>
+                  <Play size={12} fill="currentColor" aria-hidden="true" />
+                  <span>Watch demo</span>
+                </>
+              ) : (
+                <>
+                  <span>{isLocal ? 'Read case study' : 'View project'}</span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M5 12h14M12 5l7 7-7 7" />
+                  </svg>
+                </>
+              )}
+            </Link>
           )}
           {githubUrl && (
             <a
@@ -158,12 +186,14 @@ function ProjectCard({ project, spotlight = false, eager = false, showFeaturedTa
               GitHub
             </a>
           )}
-          <Link to={detailPath} className="pcard-link pcard-link--details">
-            {isLocal ? 'Read case study' : 'Details'}
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M5 12h14M12 5l7 7-7 7" />
-            </svg>
-          </Link>
+          {liveUrl && (
+            <Link to={detailPath} className="pcard-link pcard-link--details">
+              <span>{hasVideo ? 'Demo & details' : 'Details'}</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+            </Link>
+          )}
         </div>
       </div>
     </article>
