@@ -654,15 +654,23 @@
   margin: 0;
 }
 
-.pd-lead {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.66;
+.pd-summary.prose {
+  font-size: 14.5px;
+  line-height: 1.72;
   color: var(--theme-text-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+}
+
+.pd-summary.prose p {
+  margin: 0 0 10px;
+}
+
+.pd-summary.prose p:last-child {
+  margin-bottom: 0;
+}
+
+.pd-summary.prose strong {
+  color: var(--theme-heading);
+  font-weight: 700;
 }
 
 .pd-specs {

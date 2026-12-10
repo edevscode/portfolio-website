@@ -13,7 +13,7 @@ import {
 import { apiService } from '../../services/apiService'
 import { cache, CACHE_KEYS, CACHE_TTL } from '../../services/cache'
 import { safeHref } from '../../utils/sanitize'
-import { previewText } from '../../utils/text'
+import { splitProjectDescription } from '../../utils/text'
 import {
   cloudinaryImage,
   cloudinarySrcSet,
@@ -503,6 +503,11 @@ export default function ProjectDetailsViewer() {
     }
   }, [portfolio?.projects, project])
 
+  const { summary: summaryContent, remainder: remainderContent } = useMemo(
+    () => splitProjectDescription(project?.description),
+    [project?.description]
+  )
+
   useEffect(() => {
     if (!project?.title) return
     document.title = `${project.title} — ${brandName}`
@@ -519,8 +524,6 @@ export default function ProjectDetailsViewer() {
   const liveUrl = safeHref(project.url)
   const githubUrl = safeHref(project.github_url)
   const typeLabel = TYPE_LABELS[project.project_type] || 'Project'
-  const leadSummary = previewText(project.description)
-  const hasFullOverview = Boolean(project.description && project.description.trim().length > 0)
   const isCurrentPortrait = Boolean(activeSlide?.type === 'image' && portraitSrcs.has(activeSlide.src))
 
   // Build concise, factual proof specs for the Decision Panel
@@ -744,8 +747,8 @@ export default function ProjectDetailsViewer() {
 
             <h1 className="pd-title">{project.title}</h1>
 
-            {leadSummary && (
-              <p className="pd-lead">{leadSummary}</p>
+            {summaryContent && (
+              <Prose className="pd-summary">{summaryContent}</Prose>
             )}
 
             {proofSpecs.length > 0 && (
@@ -826,9 +829,9 @@ export default function ProjectDetailsViewer() {
                   </a>
                 )}
 
-                {hasFullOverview && (
+                {remainderContent && (
                   <a href="#pd-overview" className="pd-btn pd-btn--ghost">
-                    <span>Full overview</span>
+                    <span>More details</span>
                   </a>
                 )}
               </div>
@@ -844,11 +847,11 @@ export default function ProjectDetailsViewer() {
           </aside>
         </section>
 
-        {/* ── Full Project Overview ── */}
-        {hasFullOverview && (
+        {/* ── Additional Project Details (only shown when description has more beyond the intro) ── */}
+        {remainderContent && (
           <section id="pd-overview" className="project-details-description">
-            <div className="pd-section-tag">Project Overview</div>
-            <Prose style={{ color: 'var(--theme-surface-text)' }}>{project.description}</Prose>
+            <div className="pd-section-tag">Project Details</div>
+            <Prose style={{ color: 'var(--theme-surface-text)' }}>{remainderContent}</Prose>
           </section>
         )}
 
