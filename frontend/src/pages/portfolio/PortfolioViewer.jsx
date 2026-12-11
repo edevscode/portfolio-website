@@ -65,6 +65,11 @@ export default function PortfolioViewer() {
   const location = useLocation()
   const { theme, refreshTheme } = useTheme()
   const { config: seasonConfig } = useSeasonContext()
+  const refreshThemeRef = useRef(refreshTheme)
+
+  useEffect(() => {
+    refreshThemeRef.current = refreshTheme
+  }, [refreshTheme])
 
   const colors = theme ? {
     primary: theme.primary_color || seasonConfig?.colors?.primary || '#1a472a',
@@ -90,6 +95,41 @@ export default function PortfolioViewer() {
         .catch(() => {})
     }
     return () => clearInterval(interval)
+  }, [])
+
+  // Silently re-fetch when Admin saves in another tab or when TTL expires while tab was inactive
+  useEffect(() => {
+    let cancelled = false
+
+    const silentRefresh = ({ includeTheme = false } = {}) => {
+      apiService.getPortfolio()
+        .then(res => {
+          if (cancelled) return
+          cache.set(CACHE_KEYS.portfolio, res.data, CACHE_TTL.portfolio)
+          setPortfolio(res.data)
+        })
+        .catch(() => {})
+      if (includeTheme) refreshThemeRef.current?.()
+    }
+
+    const unsubscribe = cache.subscribe(({ keys }) => {
+      if (keys === null || keys.includes(CACHE_KEYS.portfolio)) {
+        silentRefresh({ includeTheme: true })
+      }
+    })
+
+    const onVisible = () => {
+      if (!document.hidden && !cache.has(CACHE_KEYS.portfolio)) {
+        silentRefresh({ includeTheme: true })
+      }
+    }
+
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      cancelled = true
+      unsubscribe()
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [])
 
   const loadPortfolio = async () => {

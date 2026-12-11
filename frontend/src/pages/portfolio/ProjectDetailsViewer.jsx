@@ -301,8 +301,13 @@ export default function ProjectDetailsViewer() {
   const [portfolio, setPortfolio] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  const { theme } = useTheme()
+  const { theme, refreshTheme } = useTheme()
   const { config: seasonConfig } = useSeasonContext()
+  const refreshThemeRef = useRef(refreshTheme)
+
+  useEffect(() => {
+    refreshThemeRef.current = refreshTheme
+  }, [refreshTheme])
 
   const [lightboxIdx, setLightboxIdx] = useState(null)
   const [selection, setSelection] = useState({ slug: null, index: 0, playNonce: 0 })
@@ -358,6 +363,56 @@ export default function ProjectDetailsViewer() {
     window.scrollTo({ top: 0, behavior: 'instant' })
     loadData()
   }, [loadData])
+
+  // Silently re-fetch when Admin saves in another tab or when TTL expires while tab was inactive
+  useEffect(() => {
+    let cancelled = false
+    const slugStr = String(slug)
+
+    const silentRefresh = ({ includeTheme = false } = {}) => {
+      apiService.getProject(slugStr)
+        .then(res => {
+          if (cancelled) return
+          cache.set(CACHE_KEYS.project(slugStr), res.data, CACHE_TTL.project)
+          setProject(res.data)
+        })
+        .catch(() => {})
+      apiService.getPortfolio()
+        .then(res => {
+          if (cancelled) return
+          cache.set(CACHE_KEYS.portfolio, res.data, CACHE_TTL.portfolio)
+          setPortfolio(res.data)
+        })
+        .catch(() => {})
+      if (includeTheme) refreshThemeRef.current?.()
+    }
+
+    const unsubscribe = cache.subscribe(({ keys }) => {
+      if (
+        keys === null ||
+        keys.includes(CACHE_KEYS.portfolio) ||
+        keys.includes(CACHE_KEYS.project(slugStr))
+      ) {
+        silentRefresh({ includeTheme: true })
+      }
+    })
+
+    const onVisible = () => {
+      if (
+        !document.hidden &&
+        (!cache.has(CACHE_KEYS.project(slugStr)) || !cache.has(CACHE_KEYS.portfolio))
+      ) {
+        silentRefresh({ includeTheme: true })
+      }
+    }
+
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      cancelled = true
+      unsubscribe()
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [slug])
 
   // Unified showcase slides: cover first (matches the clicked card for instant visual continuity),
   // followed by deduplicated gallery screenshots, then demo videos.

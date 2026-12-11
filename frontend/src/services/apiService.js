@@ -267,8 +267,9 @@ async function deleteStorageUrls(urls) {
 }
 
 function invalidatePortfolioCache(slug = null) {
-  cache.invalidate(CACHE_KEYS.portfolio)
-  if (slug) cache.invalidate(CACHE_KEYS.project(slug))
+  const keys = [CACHE_KEYS.portfolio]
+  if (slug) keys.push(CACHE_KEYS.project(slug))
+  cache.invalidateKeys(keys)
 }
 
 function isFormData(value) {
