@@ -8,7 +8,11 @@
   background: #fff;
   outline: none;
   cursor: text;
+  overflow-x: hidden;
   overflow-y: auto;
+  max-width: 100%;
+  max-height: 360px;
+  overflow-wrap: anywhere;
   word-break: break-word;
   font-family: inherit;
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -45,6 +49,23 @@
   background: rgba(0, 0, 0, 0.07);
   padding: 0.1em 0.35em;
   border-radius: 3px;
+}
+.sra pre {
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 12.5px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin: 0.4em 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.sra pre code {
+  background: none;
+  padding: 0;
 }
 .sra blockquote {
   border-left: 3px solid #6366f1;
