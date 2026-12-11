@@ -206,8 +206,8 @@ export default function ThemesManager() {
           </div>
           <p className="tp-mode-hint">
             {automatic
-              ? 'Changes by itself with the seasons and holidays.'
-              : 'Stays until you pick another, or switch to Automatic.'}
+              ? 'Switches cleanly by date. Holidays pause base seasons without overlap.'
+              : 'Pinned until you pick another, or switch back to Automatic.'}
           </p>
         </div>
       </section>

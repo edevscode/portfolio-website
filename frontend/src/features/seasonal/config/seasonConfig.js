@@ -9,16 +9,18 @@
  * const effects = SEASON_CONFIG[season]
  */
 
+import { seasonForDate } from './themeCatalog'
+
 export const SEASON_CONFIG = {
   winter: {
     name: 'Winter',
-    monthRange: { start: 12, end: 3, startDay: 21, endDay: 20 },
+    monthRange: { start: 1, end: 3, startDay: 8, endDay: 19 },
     colors: {
-      primary: '#1a472a',
-      secondary: '#e8f4f8',
-      accent: '#4da6ff',
-      background: '#f0f8ff',
-      text: '#1a472a',
+      primary: '#22394a',
+      secondary: '#e4ebf1',
+      accent: '#5d8fb4',
+      background: '#f2f5f8',
+      text: '#1f2d38',
     },
     lottie: {
       name: 'snowflakes',
@@ -136,8 +138,8 @@ export const SEASON_CONFIG = {
   },
 
   fall: {
-    name: 'Fall',
-    monthRange: { start: 9, end: 12, startDay: 23, endDay: 20 },
+    name: 'Autumn',
+    monthRange: { start: 9, end: 11, startDay: 23, endDay: 19 },
     colors: {
       primary: '#5c4033',
       secondary: '#fff5e1',
@@ -181,13 +183,13 @@ export const SEASON_CONFIG = {
   // HOLIDAY OVERRIDES - Takes precedence over season
   christmas: {
     name: 'Christmas',
-    monthRange: { start: 12, end: 12, startDay: 20, endDay: 31 },
+    monthRange: { start: 12, end: 12, startDay: 1, endDay: 26 },
     colors: {
-      primary: '#c41e3a',
-      secondary: '#fff8dc',
-      accent: '#ffd700',
-      background: '#f0f8ff',
-      text: '#165b33',
+      primary: '#1f3b2e',
+      secondary: '#e8e1cf',
+      accent: '#a64b43',
+      background: '#f5f3ee',
+      text: '#22302a',
     },
     lottie: {
       name: 'christmas',
@@ -347,7 +349,7 @@ export const SEASON_CONFIG = {
 
   newyear: {
     name: 'New Year',
-    monthRange: { start: 1, end: 1, startDay: 1, endDay: 7 },
+    monthRange: { start: 12, end: 1, startDay: 27, endDay: 7 },
     colors: {
       primary: '#1a1a2e',
       secondary: '#ffd700',
@@ -387,39 +389,77 @@ export const SEASON_CONFIG = {
     },
   },
 
+  easter: {
+    name: 'Easter',
+    monthRange: { start: 4, end: 4, startDay: 1, endDay: 20 },
+    colors: {
+      primary: '#4c487a',
+      secondary: '#ebe7f3',
+      accent: '#b98bb0',
+      background: '#f8f6fa',
+      text: '#2d2a45',
+    },
+    particles: {
+      enabled: true,
+      type: 'petals',
+      count: 25,
+    },
+    accessibility: {
+      description: 'Easter season with soft pastel tones and petals',
+      motionIntensity: 'low',
+    },
+  },
+
+  thanksgiving: {
+    name: 'Thanksgiving',
+    monthRange: { start: 11, end: 11, startDay: 20, endDay: 30 },
+    colors: {
+      primary: '#56391f',
+      secondary: '#eee0c8',
+      accent: '#b3772f',
+      background: '#f7f0e4',
+      text: '#3a2a1a',
+    },
+    particles: {
+      enabled: true,
+      type: 'leaves',
+      count: 30,
+    },
+    accessibility: {
+      description: 'Thanksgiving harvest season with autumn leaves',
+      motionIntensity: 'medium',
+    },
+  },
+
+  default: {
+    name: 'Default',
+    monthRange: { start: 1, end: 12, startDay: 1, endDay: 31 },
+    colors: {
+      primary: '#2b2b2b',
+      secondary: '#ffffff',
+      accent: '#3a6ea5',
+      background: '#f6f6f4',
+      text: '#2b2b2b',
+    },
+    particles: {
+      enabled: false,
+      type: 'sparkles',
+      count: 15,
+    },
+    accessibility: {
+      description: 'Default neutral theme',
+      motionIntensity: 'low',
+    },
+  },
+
   new_year: null,
   autumn: null,
 }
 
 /**
- * Get current season based on date
- * Automatically handles holiday overrides
- * 
- * @returns {string} Season key ('winter', 'spring', 'summer', 'fall', or holiday)
+ * Get current season based on date using the unified non-overlapping calendar.
  */
-export const getCurrentSeason = () => {
-  const today = new Date()
-  const month = today.getMonth() + 1 // 1-12
-  const day = today.getDate()
-
-  // Check holidays first (they override seasons)
-  if (month === 12 && day >= 20) return 'christmas'
-  if (month === 10 && day >= 25) return 'halloween'
-  if (month === 2 && day >= 10 && day <= 18) return 'valentine'
-  if (month === 1 && day <= 7) return 'newyear'
-  if ((month === 1 && day >= 20) || (month === 2 && day <= 10)) return 'cny'
-
-  // Return season
-  if ((month === 12 && day >= 21) || month === 1 || month === 2 || (month === 3 && day <= 20)) {
-    return 'winter'
-  } else if ((month === 3 && day >= 21) || month === 4 || month === 5 || (month === 6 && day <= 20)) {
-    return 'spring'
-  } else if ((month === 6 && day >= 21) || month === 7 || month === 8 || (month === 9 && day <= 22)) {
-    return 'summer'
-  } else {
-    return 'fall'
-  }
-}
+export const getCurrentSeason = () => seasonForDate(new Date())
 
 /**
  * Get season configuration by key
@@ -430,7 +470,7 @@ export const getCurrentSeason = () => {
 export const getSeasonConfig = (season) => {
   if (season === 'new_year') return SEASON_CONFIG.newyear
   if (season === 'autumn') return SEASON_CONFIG.fall
-  return SEASON_CONFIG[season] || SEASON_CONFIG.fall
+  return SEASON_CONFIG[season] || SEASON_CONFIG.default
 }
 
 /**

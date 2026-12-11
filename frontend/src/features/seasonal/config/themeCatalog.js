@@ -51,19 +51,19 @@ export const THEME_GROUPS = [
 ]
 
 export const THEME_CATALOG = [
-  // The four seasons
+  // The four seasons (active outside holiday windows)
   look('winter-wonderland', 'seasons', 'Winter Wonderland', 'winter',
-    ['#22394a', '#e4ebf1', '#5d8fb4', '#f2f5f8', '#1f2d38'], 'Snowy peaks; snow that settles on your photo', 'Jan – Mar'),
+    ['#22394a', '#e4ebf1', '#5d8fb4', '#f2f5f8', '#1f2d38'], 'Snowy peaks; snow that settles on your photo', '8 Jan – 19 Mar'),
   look('spring-bloom', 'seasons', 'Spring Bloom', 'spring',
-    ['#3b5a46', '#ecf0e6', '#c97a8b', '#f5f6f0', '#25332a'], 'Blossom hills and drifting petals', 'Mar – Jun'),
+    ['#3b5a46', '#ecf0e6', '#c97a8b', '#f5f6f0', '#25332a'], 'Blossom hills and drifting petals', '20 Mar – 20 Jun'),
   look('summer-vibes', 'seasons', 'Summer Vibes', 'summer',
-    ['#1e4c5c', '#f3ebdf', '#d98a55', '#faf6ef', '#22323a'], 'Low sun over the sea; fireflies at the cursor', 'Jun – Sep'),
+    ['#1e4c5c', '#f3ebdf', '#d98a55', '#faf6ef', '#22323a'], 'Low sun over the sea; fireflies at the cursor', '21 Jun – 22 Sep'),
   look('autumn-warmth', 'seasons', 'Autumn Warmth', 'autumn',
-    ['#4a3528', '#efe5d8', '#b8673a', '#f7f2ea', '#33261d'], 'Amber hills; leaves that land and blow away', 'Sep – Dec'),
+    ['#4a3528', '#efe5d8', '#b8673a', '#f7f2ea', '#33261d'], 'Amber hills; leaves that land and blow away', '23 Sep – 19 Nov'),
 
-  // Holidays, in calendar order
+  // Holidays, in calendar order (take priority over seasons on their dates)
   look('new-year', 'holidays', 'New Year Celebration', 'new_year',
-    ['#0d1222', '#e6d9bd', '#cdb06a', '#121829', '#ebe6dc'], 'City skyline, soft fireworks, confetti', '1 – 7 Jan'),
+    ['#0d1222', '#e6d9bd', '#cdb06a', '#121829', '#ebe6dc'], 'City skyline, soft fireworks, confetti', '27 Dec – 7 Jan'),
   look('chinese-new-year', 'holidays', 'Chinese New Year', 'cny',
     ['#86302b', '#f1e4cb', '#c39a45', '#f9f4ea', '#3a201c'], 'Sky lanterns rising over the hills', '20 Jan – 9 Feb'),
   look('valentines-day', 'holidays', "Valentine's Day", 'valentine',
@@ -75,7 +75,7 @@ export const THEME_CATALOG = [
   look('thanksgiving', 'holidays', 'Thanksgiving', 'thanksgiving',
     ['#56391f', '#eee0c8', '#b3772f', '#f7f0e4', '#3a2a1a'], 'Harvest fields and falling leaves', '20 – 30 Nov'),
   look('christmas', 'holidays', 'Christmas Festive', 'christmas',
-    ['#1f3b2e', '#e8e1cf', '#a64b43', '#f5f3ee', '#22302a'], 'Snowy pines with warm lights', '20 – 31 Dec'),
+    ['#1f3b2e', '#e8e1cf', '#a64b43', '#f5f3ee', '#22302a'], 'Snowy pines with warm lights', '1 – 26 Dec'),
 
   // All year
   look('vibrant-modern', 'always', 'Modern Violet', 'default',
@@ -116,20 +116,39 @@ export function catalogEntryFor(theme) {
 }
 
 /**
- * The season Automatic mode shows on a date — the same calendar as the
- * database's detect_current_season().
+ * Single non-overlapping calendar used by Automatic mode — identical 1-for-1
+ * to PostgreSQL's `public.detect_current_season()`.
+ *
+ *   27 Dec –  7 Jan : new_year
+ *    8 Jan – 19 Jan : winter
+ *   20 Jan –  9 Feb : cny
+ *   10 Feb – 18 Feb : valentine
+ *   19 Feb – 19 Mar : winter
+ *   20 Mar – 31 Mar : spring
+ *    1 Apr – 20 Apr : easter
+ *   21 Apr – 20 Jun : spring
+ *   21 Jun – 22 Sep : summer
+ *   23 Sep – 24 Oct : autumn
+ *   25 Oct – 31 Oct : halloween
+ *    1 Nov – 19 Nov : autumn
+ *   20 Nov – 30 Nov : thanksgiving
+ *    1 Dec – 26 Dec : christmas
  */
 export function seasonForDate(date = new Date()) {
   const m = date.getMonth() + 1
   const d = date.getDate()
-  if (m === 1 && d <= 7) return 'new_year'
+
+  // Holidays (strictly non-overlapping windows)
+  if ((m === 12 && d >= 27) || (m === 1 && d <= 7)) return 'new_year'
+  if (m === 12) return 'christmas'
   if ((m === 1 && d >= 20) || (m === 2 && d <= 9)) return 'cny'
   if (m === 2 && d >= 10 && d <= 18) return 'valentine'
   if (m === 4 && d <= 20) return 'easter'
   if (m === 10 && d >= 25) return 'halloween'
   if (m === 11 && d >= 20) return 'thanksgiving'
-  if (m === 12 && d >= 20) return 'christmas'
-  if ((m === 12 && d >= 21) || m === 1 || m === 2 || (m === 3 && d <= 19)) return 'winter'
+
+  // Base seasons for the remaining dates
+  if (m === 1 || m === 2 || (m === 3 && d <= 19)) return 'winter'
   if (m === 3 || m === 4 || m === 5 || (m === 6 && d <= 20)) return 'spring'
   if (m === 6 || m === 7 || m === 8 || (m === 9 && d <= 22)) return 'summer'
   return 'autumn'

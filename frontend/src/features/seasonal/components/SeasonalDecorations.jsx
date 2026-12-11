@@ -63,13 +63,14 @@ export const SeasonalDecorations = () => {
     return null
   }
 
+  const activeSeason = theme?.season || season
   const color = theme?.accent_color || seasonConfig?.colors?.accent || '#4da6ff'
-  const art = SEASON_ART[season] || SEASON_ART.default
+  const art = SEASON_ART[activeSeason] || SEASON_ART.default
 
   return (
     <div
       className="seasonal-decorations"
-      data-season={season}
+      data-season={activeSeason}
       data-paused={effectsPaused ? 'true' : undefined}
       aria-hidden="true"
     >
