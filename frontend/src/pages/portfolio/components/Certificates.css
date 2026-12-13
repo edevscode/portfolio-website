@@ -129,9 +129,8 @@
 }
 
 .cert-tag--featured {
-  position: absolute;
-  top: 12px;
-  right: 12px;
+  flex: 0 0 auto;
+  margin-top: 1px;
   background: var(--primary-color);
   color: var(--theme-on-primary);
 }
@@ -145,7 +144,16 @@
   gap: 4px;
 }
 
+.cert-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .cert-title {
+  flex: 1;
+  min-width: 0;
   font-size: 15.5px;
   font-weight: 700;
   color: var(--theme-heading);
@@ -485,7 +493,7 @@
   }
 
   .certs-heading {
-    margin-bottom: 40px;
+    margin-bottom: 28px;
   }
 }
 

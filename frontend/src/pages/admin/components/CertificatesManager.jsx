@@ -196,16 +196,22 @@ export default function CertificatesManager() {
     setSubmitting(true)
     try {
       const targetOrder = formData.order
-      const toShift = certs
-        .filter(c => c.order >= targetOrder && c.id !== editingId)
-        .sort((a, b) => b.order - a.order)
-      for (const c of toShift) {
-        await apiService.updateCertificate(c.id, { order: c.order + 1 })
+      const hasOrderCollision = certs.some(c => c.order === targetOrder && c.id !== editingId)
+      if (hasOrderCollision) {
+        const toShift = certs
+          .filter(c => c.order >= targetOrder && c.id !== editingId)
+          .sort((a, b) => b.order - a.order)
+        for (const c of toShift) {
+          await apiService.updateCertificate(c.id, { order: c.order + 1 })
+        }
       }
       const fd = new FormData()
       Object.entries(formData).forEach(([k, v]) => {
-        if (v === '' || v === null || v === undefined) return
-        fd.append(k, typeof v === 'boolean' ? (v ? 'true' : 'false') : v)
+        if (v === null || v === undefined) {
+          fd.append(k, '')
+          return
+        }
+        fd.append(k, typeof v === 'boolean' ? (v ? 'true' : 'false') : String(v))
       })
       pendingFiles.forEach(({ file }) => fd.append('files', file))
 

@@ -8,7 +8,7 @@ import { safeHref } from '../../../utils/sanitize'
 import { cloudinaryImage, cloudinaryPdfPreview, preloadImage, resolveMediaUrl } from '../../../utils/media'
 import './Certificates.css'
 
-const INITIAL_VISIBLE = 8
+const INITIAL_VISIBLE = 4
 
 function formatDate(dateStr) {
   if (!dateStr) return null
@@ -307,6 +307,8 @@ function CertCard({ cert, primary, accent, showFeaturedBadge }) {
             <img
               src={cover.thumb}
               alt=""
+              width="112"
+              height="84"
               className="cert-thumb"
               loading="lazy"
               decoding="async"
@@ -323,7 +325,12 @@ function CertCard({ cert, primary, accent, showFeaturedBadge }) {
         )}
 
         <div className="cert-card-body">
-          <h3 className="cert-title">{cert.title}</h3>
+          <div className="cert-card-header">
+            <h3 className="cert-title">{cert.title}</h3>
+            {showFeaturedBadge && (
+              <span className="cert-tag cert-tag--featured">Featured</span>
+            )}
+          </div>
           {(cert.issuer || issued) && (
             <p className="cert-meta-line">
               {cert.issuer && <span className="cert-issuer">{cert.issuer}</span>}
@@ -379,10 +386,6 @@ function CertCard({ cert, primary, accent, showFeaturedBadge }) {
             </div>
           )}
         </div>
-
-        {showFeaturedBadge && (
-          <span className="cert-tag cert-tag--featured">Featured</span>
-        )}
       </article>
     </>
   )
@@ -463,7 +466,7 @@ export default function Certificates({ certificates }) {
                 </>
               ) : (
                 <>
-                  Show all {orderedCerts.length} certificates <ChevronDown size={15} aria-hidden="true" />
+                  Show all {orderedCerts.length} credentials <ChevronDown size={15} aria-hidden="true" />
                 </>
               )}
             </button>
