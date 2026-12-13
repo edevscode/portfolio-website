@@ -102,6 +102,26 @@
   z-index: 5;
 }
 
+/* Document-flow overlay for settled snow drifts & piles: moves with the page
+   in hardware compositor scroll so caps stay locked to cards with zero lag. */
+.seasonal-surface-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 5;
+  overflow: hidden;
+}
+
+.seasonal-surface-cap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
 /* ============================================
    AMBIENCE: soft glows behind the first screen
    ============================================ */
@@ -475,6 +495,7 @@
 
   /* Only the seasonal canvas: other canvases on the site are left alone */
   .seasonal-canvas,
+  .seasonal-surface-layer,
   .seasonal-effect canvas {
     display: none !important;
   }
@@ -515,6 +536,7 @@
 @media print {
   .seasonal-effect,
   .seasonal-canvas,
+  .seasonal-surface-layer,
   .seasonal-ambience,
   .seasonal-header {
     display: none !important;

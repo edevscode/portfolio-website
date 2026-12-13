@@ -58,6 +58,8 @@ const GATHER_RADIUS = 260
 // Settling on surfaces
 const SURFACE_SELECTOR = '[data-seasonal-surface]'
 const CAP_STEP = 3 // px between height samples of a snow drift
+const CAP_PAD_X = 14 // horizontal glow/overhang room inside each cap canvas
+const CAP_PAD_TOP = 26 // headroom above element top for peak drift + glow
 const BLOW_SPEED = 220 // px/s a swipe needs to blow things off
 
 // How high a resting piece sits above the edge, as a share of its size
@@ -303,29 +305,117 @@ function fillPiece(ctx, type, r) {
  * confetti ('pile') come to rest as separate pieces.
  */
 class Surface {
-  constructor(el, mode, colorCount) {
+  constructor(el, mode, colorCount, host) {
     this.el = el
     this.mode = mode
     this.colorCount = colorCount
+    this.revealEl = el.closest('.pv-reveal')
+    this.wasHidden = Boolean(this.revealEl && !this.revealEl.classList.contains('pv-reveal--visible'))
+    this.revealUntil = 0
+    this.revealOpacity = null
+    this.lastOpacity = ''
     this.width = -1
+    this.dpr = 0
     this.visible = false
+    this.shouldShow = false
+    this.shown = false
+    this.dirty = false
+    this.settling = false
     this.pieces = []
+    this.padX = CAP_PAD_X
+    this.padTop = CAP_PAD_TOP
+    this.canvasW = 0
+    this.canvasH = 0
+    this.lastDocX = Number.NaN
+    this.lastDocY = Number.NaN
+    this.pendingRadiusRaw = null
+
+    this.canvas = document.createElement('canvas')
+    this.canvas.className = 'seasonal-surface-cap'
+    this.canvas.style.display = 'none'
+    this.ctx = this.canvas.getContext('2d')
+    host.appendChild(this.canvas)
   }
 
-  measure(viewportHeight) {
+  // Read-only layout pass (batched before DOM writes to prevent reflow thrashing)
+  readLayout(viewportHeight, dpr, now) {
     const rect = this.el.getBoundingClientRect()
     this.rect = rect
-    const hiddenByReveal = Boolean(this.el.closest('.pv-reveal:not(.pv-reveal--visible)'))
-    this.visible = !hiddenByReveal && rect.width >= 24 && rect.height >= 12 && rect.bottom > -40 && rect.top < viewportHeight + 40
-    if (this.visible && Math.abs(rect.width - this.width) > 0.5) this.build(rect)
+    const hiddenByReveal = Boolean(this.revealEl && !this.revealEl.classList.contains('pv-reveal--visible'))
+    const hasBox = rect.width >= 24 && rect.height >= 12
+    this.shouldShow = !hiddenByReveal && hasBox
+    this.visible = this.shouldShow && rect.bottom > -40 && rect.top < viewportHeight + 40
+
+    if (hiddenByReveal) {
+      this.wasHidden = true
+      this.revealOpacity = null
+      this.pendingRadiusRaw = null
+      return
+    }
+
+    if (this.wasHidden) {
+      this.wasHidden = false
+      this.revealUntil = now + 950
+    }
+
+    if (now < this.revealUntil) {
+      const elOp = parseFloat(window.getComputedStyle(this.el).opacity)
+      const revOp = this.revealEl ? parseFloat(window.getComputedStyle(this.revealEl).opacity) : 1
+      this.revealOpacity = (Number.isFinite(elOp) ? elOp : 1) * (Number.isFinite(revOp) ? revOp : 1)
+    } else {
+      this.revealOpacity = null
+    }
+
+    if (this.shouldShow && (Math.abs(rect.width - this.width) > 0.5 || dpr !== this.dpr)) {
+      this.pendingRadiusRaw = window.getComputedStyle(this.el).borderTopLeftRadius || '0'
+    } else {
+      this.pendingRadiusRaw = null
+    }
   }
 
-  build(rect) {
-    const raw = window.getComputedStyle(this.el).borderTopLeftRadius || '0'
+  // Write pass: keeps each cap canvas positioned in document space so hardware
+  // scrolling moves cards and snow caps together with zero lag
+  syncElement(layerRect, dpr) {
+    if (!this.shouldShow) {
+      if (this.shown) {
+        this.canvas.style.display = 'none'
+        this.shown = false
+      }
+      return
+    }
+
+    if (!this.shown) {
+      this.canvas.style.display = 'block'
+      this.shown = true
+    }
+
+    if (this.pendingRadiusRaw !== null) {
+      this.build(this.rect, dpr, this.pendingRadiusRaw)
+      this.pendingRadiusRaw = null
+    }
+
+    const docX = Math.round((this.rect.left - layerRect.left - this.padX) * dpr) / dpr
+    const docY = Math.round((this.rect.top - layerRect.top - this.padTop) * dpr) / dpr
+    if (Math.abs(docX - this.lastDocX) > 0.25 || Math.abs(docY - this.lastDocY) > 0.25 || Number.isNaN(this.lastDocX)) {
+      this.lastDocX = docX
+      this.lastDocY = docY
+      this.canvas.style.transform = `translate(${docX}px, ${docY}px)`
+    }
+
+    const nextOpacity = this.revealOpacity === null ? '' : this.revealOpacity.toFixed(2)
+    if (nextOpacity !== this.lastOpacity) {
+      this.lastOpacity = nextOpacity
+      this.canvas.style.opacity = nextOpacity
+    }
+  }
+
+  build(rect, dpr, rawRadius = '0') {
+    const raw = rawRadius || '0'
     let radius = parseFloat(raw) || 0
     if (raw.trim().endsWith('%')) radius = (radius / 100) * rect.width
     this.radius = radius >= Math.min(rect.width, rect.height) / 2 - 1 ? rect.width / 2 : Math.min(radius, rect.width / 2)
     this.width = rect.width
+    this.dpr = dpr
 
     const n = Math.max(3, Math.round(rect.width / CAP_STEP) + 1)
     this.step = rect.width / (n - 1)
@@ -352,10 +442,21 @@ class Surface {
     this.first = a
     this.last = b
     const taper = Math.min(14, rect.width * 0.08)
+    let maxBase = 0
     for (let i = a; i <= b; i++) {
       const d = Math.min(i - a, b - i) * this.step
       if (d < taper) this.limit[i] *= Math.pow(Math.sin(((d / taper) * Math.PI) / 2), 0.8)
+      if (this.base[i] > maxBase) maxBase = this.base[i]
     }
+
+    // Size the element's own compact cap canvas to fit rounded arcs + glow cleanly
+    this.canvasW = Math.ceil(rect.width) + this.padX * 2
+    this.canvasH = this.padTop + Math.ceil(maxBase) + 14
+    this.canvas.width = Math.round(this.canvasW * dpr)
+    this.canvas.height = Math.round(this.canvasH * dpr)
+    this.canvas.style.width = `${this.canvasW}px`
+    this.canvas.style.height = `${this.canvasH}px`
+    if (this.ctx) this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
     // It has been falling for a while already: start with an uneven cover,
     // a few soft mounds rather than an even band
@@ -368,6 +469,7 @@ class Surface {
         const mounds = 0.6 + 0.18 * Math.sin(x / 23 + p1) + 0.12 * Math.sin(x / 9.5 + p2) + 0.1 * Math.sin(x / 47 + p3)
         this.h[i] = this.limit[i] * clamp(mounds, 0.22, 1)
       }
+      this.settling = true
     } else {
       const span = Math.max(0, (b - a) * this.step)
       this.capacity = Math.max(2, Math.round(span / 26))
@@ -377,6 +479,7 @@ class Surface {
         this.addPiece(a * this.step + rand(0.08, 0.92) * span, { r: null, color: Math.floor(Math.random() * this.colorCount) }, 1)
       }
     }
+    this.dirty = true
   }
 
   outline(x) {
@@ -407,6 +510,8 @@ class Surface {
       const d = i * this.step - localX
       this.h[i] = Math.min(this.limit[i], this.h[i] + peak * Math.exp(-(d * d) / (2 * sigma * sigma)))
     }
+    this.dirty = true
+    this.settling = true
   }
 
   // Fresh snow evens out: neighbouring points share height, and whatever
@@ -415,13 +520,21 @@ class Surface {
     const { h, tmp, limit } = this
     const k = Math.min(0.45, 2.5 * dt) / 2
     tmp.set(h)
+    let maxDelta = 0
     for (let i = 0; i < h.length - 1; i++) {
       if (limit[i] < 0.05 || limit[i + 1] < 0.05) continue
       const flow = k * (h[i] - h[i + 1])
       tmp[i] -= flow
       tmp[i + 1] += flow
     }
-    for (let i = 0; i < h.length; i++) h[i] = clamp(tmp[i], 0, limit[i])
+    for (let i = 0; i < h.length; i++) {
+      const next = clamp(tmp[i], 0, limit[i])
+      const diff = Math.abs(next - h[i])
+      if (diff > maxDelta) maxDelta = diff
+      h[i] = next
+    }
+    if (maxDelta > 0.004) this.dirty = true
+    else this.settling = false
   }
 
   /* Pile */
@@ -440,6 +553,7 @@ class Surface {
     // Full: the oldest piece fades away
     const resting = this.pieces.filter((q) => !q.leaving)
     if (resting.length > this.capacity) resting[0].leaving = 0.001
+    this.dirty = true
   }
 
   /* Both */
@@ -456,11 +570,14 @@ class Surface {
     const reach = this.mode === 'drift' ? 26 : 32
 
     if (this.mode === 'pile') {
+      let blew = false
       this.pieces = this.pieces.filter((q) => {
         if (q.leaving || Math.abs(q.lx - localX) > reach) return true
         launch(left + q.lx, top + this.base[this.index(q.lx)] - q.r * 0.5, q)
+        blew = true
         return false
       })
+      if (blew) this.dirty = true
       return
     }
 
@@ -474,36 +591,54 @@ class Surface {
       this.h[i] -= take
       removed += take * this.step
     }
+    if (removed > 0) {
+      this.dirty = true
+      this.settling = true
+    }
     const puffs = Math.min(5, Math.floor(removed / 20))
     for (let k = 0; k < puffs; k++) launch(px + rand(-reach, reach) * 0.7, surface - rand(0, 4), null)
   }
 
   update(dt) {
     if (this.mode === 'drift') {
-      this.settle(dt)
+      if (this.settling) this.settle(dt)
       return
     }
+    let animating = false
     for (const q of this.pieces) {
+      const wasFadingIn = q.age < 0.36
       q.age += dt
+      if (wasFadingIn || q.leaving) animating = true
       if (q.leaving) q.leaving += dt
     }
-    if (this.pieces.some((q) => q.leaving > 1)) this.pieces = this.pieces.filter((q) => q.leaving <= 1)
+    if (this.pieces.some((q) => q.leaving > 1)) {
+      this.pieces = this.pieces.filter((q) => q.leaving <= 1)
+      animating = true
+    }
+    if (animating) this.dirty = true
+  }
+
+  draw(capStyle, type, palette) {
+    if (!this.dirty || !this.ctx || !this.canvasW || !this.canvasH) return
+    this.dirty = false
+    this.ctx.clearRect(0, 0, this.canvasW, this.canvasH)
+    if (this.mode === 'drift') this.drawDrift(this.ctx, 1, capStyle)
+    else this.drawPile(this.ctx, 1, type, palette)
   }
 
   drawDrift(ctx, alpha, style) {
-    const { h, base, step, first: a, last: b } = this
-    const { left, top } = this.rect
+    const { h, base, step, first: a, last: b, padX: ox, padTop: oy } = this
     if (b - a < 2) return
 
     ctx.save()
     ctx.globalAlpha = alpha
-    // Hug the element's top border cleanly on the front canvas (under navbar & modals)
+    // Hug the element's top border cleanly in local cap-canvas space
     ctx.beginPath()
-    ctx.moveTo(left + a * step, top + base[a] + 1)
-    for (let i = a; i <= b; i++) ctx.lineTo(left + i * step, top + base[i] - h[i])
-    for (let i = b; i >= a; i--) ctx.lineTo(left + i * step, top + base[i] + 1)
+    ctx.moveTo(ox + a * step, oy + base[a] + 1)
+    for (let i = a; i <= b; i++) ctx.lineTo(ox + i * step, oy + base[i] - h[i])
+    for (let i = b; i >= a; i--) ctx.lineTo(ox + i * step, oy + base[i] + 1)
     ctx.closePath()
-    const fill = ctx.createLinearGradient(0, top - 12, 0, top + 2)
+    const fill = ctx.createLinearGradient(0, oy - 12, 0, oy + 2)
     fill.addColorStop(0, style.top)
     fill.addColorStop(1, style.bottom)
     ctx.fillStyle = fill
@@ -514,8 +649,8 @@ class Surface {
 
     ctx.beginPath()
     for (let i = a; i <= b; i++) {
-      const x = left + i * step
-      const y = top + base[i] - h[i]
+      const x = ox + i * step
+      const y = oy + base[i] - h[i]
       if (i === a) ctx.moveTo(x, y)
       else ctx.lineTo(x, y)
     }
@@ -527,7 +662,7 @@ class Surface {
   }
 
   drawPile(ctx, alpha, type, palette) {
-    const { left, top } = this.rect
+    const { padX: ox, padTop: oy } = this
     const lift = REST_LIFT[type] ?? 0.45
     for (const q of this.pieces) {
       const a = alpha * Math.min(1, q.age / 0.35) * (q.leaving ? 1 - q.leaving : 1) * 0.9
@@ -535,7 +670,7 @@ class Surface {
       ctx.save()
       ctx.globalAlpha = a
       ctx.fillStyle = palette[q.color] || palette[0]
-      ctx.translate(left + q.lx, top + this.base[this.index(q.lx)] - q.r * lift)
+      ctx.translate(ox + q.lx, oy + this.base[this.index(q.lx)] - q.r * lift)
       if (type === 'hearts') {
         ctx.rotate(q.tilt * 0.6)
       } else if (type === 'confetti') {
@@ -549,6 +684,12 @@ class Surface {
       ctx.restore()
     }
   }
+
+  destroy() {
+    this.canvas?.remove()
+    this.canvas = null
+    this.ctx = null
+  }
 }
 
 const ParticleEffect = ({
@@ -560,6 +701,7 @@ const ParticleEffect = ({
   depth = true, // false: nothing passes in front of the content
 }) => {
   const backRef = useRef(null)
+  const surfacesLayerRef = useRef(null)
   const frontRef = useRef(null)
   const pausedRef = useRef(paused)
   const wakeRef = useRef(() => {})
@@ -574,10 +716,11 @@ const ParticleEffect = ({
   useEffect(() => {
     if (!enabled) return undefined
     const back = backRef.current
+    const surfacesLayer = surfacesLayerRef.current
     const front = frontRef.current
     const ctx = back?.getContext('2d')
     const fctx = front?.getContext('2d')
-    if (!ctx || !fctx) return undefined
+    if (!ctx || !fctx || !surfacesLayer) return undefined
 
     const motion = particleMotion(type)
     const density = DENSITY[motion] || DENSITY.fall
@@ -590,6 +733,7 @@ const ParticleEffect = ({
 
     let width = 0
     let height = 0
+    let dpr = 1
     let population = 0
     const spawn = (anywhere) => createParticle(motion, type, width, height, palette.length, anywhere, depth)
     let particles = []
@@ -598,9 +742,14 @@ const ParticleEffect = ({
     let last = 0
     let clock = 0
     let presence = 0 // fades in on load, out when paused
+    let lastLayerOpacity = ''
+    let frontHasPixels = false
+    surfacesLayer.style.opacity = '0'
 
-    /* Pointer and touch: the visitor's breeze */
+    /* Pointer and touch: the visitor's breeze (vertical touch scrolls are ignored
+       so fast flick-scrolling on phones never blasts snow caps or flakes apart) */
     const pointer = { x: -9999, y: -9999, vx: 0, vy: 0, at: 0, seen: false }
+    const touch = { active: false, startX: 0, startY: 0, startScrollY: 0, gesture: '' }
     const track = (x, y) => {
       const now = performance.now()
       if (pointer.seen && now - pointer.at < 200) {
@@ -616,18 +765,52 @@ const ParticleEffect = ({
     const onPointerMove = (e) => {
       if (e.pointerType !== 'touch') track(e.clientX, e.clientY)
     }
-    const onTouch = (e) => {
-      const t = e.touches[0]
-      if (t) track(t.clientX, t.clientY)
-    }
     const onLeave = () => {
       pointer.seen = false
       pointer.vx = 0
       pointer.vy = 0
     }
+    const onTouchStart = (e) => {
+      const t = e.touches[0]
+      if (!t) return
+      touch.active = true
+      touch.startX = t.clientX
+      touch.startY = t.clientY
+      touch.startScrollY = window.scrollY
+      touch.gesture = ''
+      pointer.x = t.clientX
+      pointer.y = t.clientY
+      pointer.vx = 0
+      pointer.vy = 0
+      pointer.at = performance.now()
+      pointer.seen = false
+    }
+    const onTouchMove = (e) => {
+      const t = e.touches[0]
+      if (!t || !touch.active) return
+      if (Math.abs(window.scrollY - touch.startScrollY) > 3) {
+        touch.gesture = 'scroll'
+        onLeave()
+        return
+      }
+      if (!touch.gesture) {
+        const dx = Math.abs(t.clientX - touch.startX)
+        const dy = Math.abs(t.clientY - touch.startY)
+        if (dx < 8 && dy < 8) return
+        touch.gesture = dx > dy * 1.4 ? 'swipe' : 'scroll'
+      }
+      if (touch.gesture === 'swipe') track(t.clientX, t.clientY)
+      else onLeave()
+    }
+    const onTouchEnd = () => {
+      touch.active = false
+      touch.gesture = ''
+      onLeave()
+    }
 
     /* Elements things can settle on */
     let surfaces = []
+    let surfacesDirty = false
     const surfaceByElement = new Map()
     const findSurfaces = () => {
       if (!surfaceMode) return
@@ -635,12 +818,17 @@ const ParticleEffect = ({
       document.querySelectorAll(SURFACE_SELECTOR).forEach((el) => {
         let surface = surfaceByElement.get(el)
         if (!surface) {
-          surface = new Surface(el, surfaceMode, palette.length)
+          surface = new Surface(el, surfaceMode, palette.length, surfacesLayer)
           surfaceByElement.set(el, surface)
         }
         found.push(surface)
       })
-      for (const el of surfaceByElement.keys()) if (!el.isConnected) surfaceByElement.delete(el)
+      for (const [el, surface] of surfaceByElement.entries()) {
+        if (!el.isConnected) {
+          surface.destroy()
+          surfaceByElement.delete(el)
+        }
+      }
       surfaces = found
     }
 
@@ -673,9 +861,13 @@ const ParticleEffect = ({
     }
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR)
-      width = document.documentElement.clientWidth || window.innerWidth
-      height = window.innerHeight
+      const nextDpr = Math.min(window.devicePixelRatio || 1, MAX_DPR)
+      const nextWidth = document.documentElement.clientWidth || window.innerWidth
+      const nextHeight = window.innerHeight
+      if (nextWidth === width && nextHeight === height && nextDpr === dpr) return
+      dpr = nextDpr
+      width = nextWidth
+      height = nextHeight
       for (const [canvas, context] of [[back, ctx], [front, fctx]]) {
         canvas.width = Math.round(width * dpr)
         canvas.height = Math.round(height * dpr)
@@ -683,6 +875,7 @@ const ParticleEffect = ({
         canvas.style.height = `${height}px`
         context.setTransform(dpr, 0, 0, dpr, 0, 0)
       }
+      frontHasPixels = false
 
       population = Math.max(density.min, Math.min(density.max, Math.round((width * height) / density.area)))
       while (particles.length < population) {
@@ -769,13 +962,24 @@ const ParticleEffect = ({
       presence += (goal - presence) * Math.min(1, dt * (goal > presence ? 1.6 : 3))
 
       ctx.clearRect(0, 0, width, height)
-      fctx.clearRect(0, 0, width, height)
+      if (frontHasPixels) {
+        fctx.clearRect(0, 0, width, height)
+        frontHasPixels = false
+      }
 
       // Stop drawing once fully faded out while paused
       if (pausedRef.current && presence < 0.01) {
         presence = 0
+        surfacesLayer.style.opacity = '0'
+        lastLayerOpacity = '0.00'
         running = false
         return
+      }
+
+      const nextLayerOpacity = presence.toFixed(2)
+      if (nextLayerOpacity !== lastLayerOpacity) {
+        lastLayerOpacity = nextLayerOpacity
+        surfacesLayer.style.opacity = nextLayerOpacity
       }
 
       // Full strength over the first screen, calmer further down the page;
@@ -792,14 +996,41 @@ const ParticleEffect = ({
       const gust = Math.hypot(pointer.vx, pointer.vy)
       const windy = pointer.seen && gust > 30
 
-      // What has settled — painted on front canvas so opaque sections (Projects, About, Certificates) show it too
-      for (const surface of surfaces) {
-        surface.measure(height)
-        if (!surface.visible) continue
-        if (windy && gust > BLOW_SPEED && presence > 0.5) surface.blow(pointer.x, pointer.y, gust, launch)
-        surface.update(dt)
-        if (surfaceMode === 'drift') surface.drawDrift(fctx, presence, capLook)
-        else surface.drawPile(fctx, presence, type, palette)
+      // Settled snow & piles: each card owns a compact document-space canvas inside
+      // surfacesLayer so fast compositor scrolling keeps every cap locked to its card
+      if (surfaceMode) {
+        if (surfacesDirty) {
+          surfacesDirty = false
+          findSurfaces()
+        }
+        if (surfaces.length) {
+          const layerRect = surfacesLayer.getBoundingClientRect()
+          let hadDisconnected = false
+          for (const surface of surfaces) {
+            if (!surface.el.isConnected) {
+              hadDisconnected = true
+              continue
+            }
+            surface.readLayout(height, dpr, now)
+          }
+          if (hadDisconnected) {
+            surfaces = surfaces.filter((s) => {
+              if (s.el.isConnected) return true
+              s.destroy()
+              surfaceByElement.delete(s.el)
+              return false
+            })
+          }
+          for (const surface of surfaces) {
+            surface.syncElement(layerRect, dpr)
+            if (!surface.shouldShow) continue
+            if (surface.visible && windy && gust > BLOW_SPEED && presence > 0.5) {
+              surface.blow(pointer.x, pointer.y, gust, launch)
+            }
+            surface.update(dt)
+            surface.draw(capLook, type, palette)
+          }
+        }
       }
 
       // A breeze that slowly changes strength and direction
@@ -865,7 +1096,7 @@ const ParticleEffect = ({
         if (p.lands && surfaceMode && presence > 0.3) {
           let landed = false
           for (const surface of surfaces) {
-            if (!surface.visible) continue
+            if (!surface.visible || !surface.h) continue
             const { left, right } = surface.rect
             if (p.x < left || p.x > right) continue
             const at = surface.index(p.x - left)
@@ -920,7 +1151,10 @@ const ParticleEffect = ({
         if (p.front) {
           alpha = p.alpha * presence * firstScreen * Math.min(1, p.age / 0.8)
           if (motion === 'rise') alpha *= clamp((p.life - p.age) / 1.4, 0, 1)
-          if (alpha > 0.005) drawParticle(fctx, p, alpha)
+          if (alpha > 0.005) {
+            drawParticle(fctx, p, alpha)
+            frontHasPixels = true
+          }
         } else if (alpha > 0.005) {
           drawParticle(ctx, p, alpha)
         }
@@ -943,10 +1177,24 @@ const ParticleEffect = ({
     resize()
     findSurfaces()
     const surfaceTimer = surfaceMode ? window.setInterval(findSurfaces, 1000) : 0
+    let observer = null
+    if (surfaceMode && typeof MutationObserver !== 'undefined' && surfacesLayer.parentElement) {
+      observer = new MutationObserver((records) => {
+        for (const rec of records) {
+          if (rec.target !== surfacesLayer) {
+            surfacesDirty = true
+            break
+          }
+        }
+      })
+      observer.observe(surfacesLayer.parentElement, { childList: true, subtree: true })
+    }
     window.addEventListener('resize', resize)
     window.addEventListener('pointermove', onPointerMove, { passive: true })
-    window.addEventListener('touchstart', onTouch, { passive: true })
-    window.addEventListener('touchmove', onTouch, { passive: true })
+    window.addEventListener('touchstart', onTouchStart, { passive: true })
+    window.addEventListener('touchmove', onTouchMove, { passive: true })
+    window.addEventListener('touchend', onTouchEnd, { passive: true })
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true })
     document.documentElement.addEventListener('mouseleave', onLeave)
     if (!pausedRef.current) start()
 
@@ -955,10 +1203,16 @@ const ParticleEffect = ({
       wakeRef.current = () => {}
       cancelAnimationFrame(frame)
       window.clearInterval(surfaceTimer)
+      observer?.disconnect()
+      for (const surface of surfaceByElement.values()) surface.destroy()
+      surfaceByElement.clear()
+      surfaces = []
       window.removeEventListener('resize', resize)
       window.removeEventListener('pointermove', onPointerMove)
-      window.removeEventListener('touchstart', onTouch)
-      window.removeEventListener('touchmove', onTouch)
+      window.removeEventListener('touchstart', onTouchStart)
+      window.removeEventListener('touchmove', onTouchMove)
+      window.removeEventListener('touchend', onTouchEnd)
+      window.removeEventListener('touchcancel', onTouchEnd)
       document.documentElement.removeEventListener('mouseleave', onLeave)
     }
   }, [type, colorKey, capKey, enabled, depth])
@@ -968,6 +1222,7 @@ const ParticleEffect = ({
   return (
     <>
       <canvas ref={backRef} className="seasonal-canvas seasonal-canvas--back" aria-hidden="true" />
+      <div ref={surfacesLayerRef} className="seasonal-surface-layer" aria-hidden="true" />
       <canvas ref={frontRef} className="seasonal-canvas seasonal-canvas--front" aria-hidden="true" />
     </>
   )

@@ -1,4 +1,5 @@
 .portfolio-viewer {
+  position: relative;
   min-height: 100vh;
   background: var(--theme-bg);
   color: var(--theme-text);
