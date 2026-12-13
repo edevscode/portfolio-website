@@ -6,6 +6,7 @@ import {
   isSpeechSupported,
   pickBestVoice,
   prepareSpeechText,
+  splitSpeechChunks,
 } from '../../../utils/voiceGuide'
 import './VoiceGuide.css'
 
@@ -18,11 +19,13 @@ export default function VoiceGuide({ portfolio, paused = false }) {
   const [caption, setCaption] = useState({ title: '', text: '' })
 
   const voiceRef = useRef(null)
+  const utteranceRef = useRef(null)
   const seqRef = useRef(0)
   const speakDelayRef = useRef(null)
   const hoverTimerRef = useRef(null)
   const hoveredElRef = useRef(null)
   const activeCardElRef = useRef(null)
+  const speakingIdRef = useRef(null)
   const lastSpokenIdRef = useRef(null)
   const spokenSectionsRef = useRef(new Set())
   const portfolioRef = useRef(portfolio)
@@ -41,6 +44,8 @@ export default function VoiceGuide({ portfolio, paused = false }) {
   const cancelExternalSpeech = useCallback(() => {
     seqRef.current += 1
     clearTimeout(speakDelayRef.current)
+    utteranceRef.current = null
+    speakingIdRef.current = null
     clearActiveHighlight()
     if (isSpeechSupported()) {
       try {
@@ -60,17 +65,20 @@ export default function VoiceGuide({ portfolio, paused = false }) {
     (rawText, { title = 'Voice Guide', id = null, targetEl = null } = {}) => {
       if (!isSpeechSupported()) return
       const spoken = prepareSpeechText(rawText)
-      if (!spoken) return
+      const chunks = splitSpeechChunks(spoken)
+      if (chunks.length === 0) return
 
       seqRef.current += 1
       const currentSeq = seqRef.current
       clearTimeout(speakDelayRef.current)
+      utteranceRef.current = null
       clearActiveHighlight()
 
       if (targetEl) {
         targetEl.setAttribute('data-voice-active', 'true')
         activeCardElRef.current = targetEl
       }
+      speakingIdRef.current = id
       if (id) lastSpokenIdRef.current = id
       setCaption({ title, text: rawText })
 
@@ -80,10 +88,28 @@ export default function VoiceGuide({ portfolio, paused = false }) {
         /* ignore */
       }
 
-      // Brief delay after cancel avoids dropped utterances in Chromium/Edge
-      speakDelayRef.current = setTimeout(() => {
+      const finishSpeech = () => {
         if (currentSeq !== seqRef.current) return
-        const utterance = new window.SpeechSynthesisUtterance(spoken)
+        const finishedEl = activeCardElRef.current
+        utteranceRef.current = null
+        speakingIdRef.current = null
+        if (hoveredElRef.current !== finishedEl) {
+          lastSpokenIdRef.current = null
+        }
+        setSpeaking(false)
+        clearActiveHighlight()
+      }
+
+      const speakChunkAt = (chunkIdx) => {
+        if (currentSeq !== seqRef.current) return
+        if (chunkIdx >= chunks.length) {
+          finishSpeech()
+          return
+        }
+
+        const utterance = new window.SpeechSynthesisUtterance(chunks[chunkIdx])
+        // Strong ref prevents Chrome/Edge garbage-collecting active utterances mid-sentence
+        utteranceRef.current = utterance
         if (!voiceRef.current) {
           voiceRef.current = pickBestVoice(window.speechSynthesis.getVoices())
         }
@@ -96,27 +122,28 @@ export default function VoiceGuide({ portfolio, paused = false }) {
           if (currentSeq === seqRef.current) setSpeaking(true)
         }
         utterance.onend = () => {
-          if (currentSeq === seqRef.current) {
-            setSpeaking(false)
-            clearActiveHighlight()
+          if (currentSeq !== seqRef.current) return
+          if (chunkIdx + 1 < chunks.length) {
+            speakChunkAt(chunkIdx + 1)
+          } else {
+            finishSpeech()
           }
         }
-        utterance.onerror = () => {
-          if (currentSeq === seqRef.current) {
-            setSpeaking(false)
-            clearActiveHighlight()
-          }
+        utterance.onerror = (err) => {
+          if (currentSeq !== seqRef.current) return
+          if (err?.error === 'interrupted' || err?.error === 'canceled') return
+          finishSpeech()
         }
 
         try {
           window.speechSynthesis.speak(utterance)
         } catch {
-          if (currentSeq === seqRef.current) {
-            setSpeaking(false)
-            clearActiveHighlight()
-          }
+          finishSpeech()
         }
-      }, 35)
+      }
+
+      // Brief delay after cancel avoids dropped utterances in Chromium/Edge
+      speakDelayRef.current = setTimeout(() => speakChunkAt(0), 40)
     },
     [clearActiveHighlight]
   )
@@ -162,7 +189,8 @@ export default function VoiceGuide({ portfolio, paused = false }) {
         const text = card.getAttribute('data-voice-text')
         const title = card.getAttribute('data-voice-title') || 'Overview'
         const id = card.getAttribute('data-voice-id') || title
-        if (!text || id === lastSpokenIdRef.current) return
+        // Never interrupt or restart the card that is already actively speaking
+        if (!text || id === speakingIdRef.current || id === lastSpokenIdRef.current) return
         speak(text, { title, id, targetEl: card })
       }, HOVER_INTENT_MS)
     }
@@ -174,8 +202,10 @@ export default function VoiceGuide({ portfolio, paused = false }) {
 
       clearTimeout(hoverTimerRef.current)
       hoveredElRef.current = null
-      // Allow re-narrating the same card if visitor returns to it later
-      lastSpokenIdRef.current = null
+      // Only allow re-narrating the previous card once it has finished speaking
+      if (!speakingIdRef.current) {
+        lastSpokenIdRef.current = null
+      }
     }
 
     const onClick = (e) => {

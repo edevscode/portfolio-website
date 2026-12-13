@@ -85,6 +85,44 @@ export function prepareSpeechText(raw, maxLen = 280) {
 }
 
 /**
+ * Splits speech into short natural chunks (< ~160 chars each) so Chromium/Edge
+ * SpeechSynthesis never hits its ~15-second mid-utterance cutoff bug.
+ */
+export function splitSpeechChunks(text, maxChunk = 155) {
+  const cleaned = String(text || '').trim()
+  if (!cleaned) return []
+  if (cleaned.length <= maxChunk) return [cleaned]
+
+  const sentences = cleaned.split(/(?<=[.!?])\s+/).filter(Boolean)
+  const chunks = []
+
+  const pushWrapped = (segment) => {
+    let rest = segment.trim()
+    while (rest.length > maxChunk) {
+      const slice = rest.slice(0, maxChunk)
+      const cut = Math.max(slice.lastIndexOf(', '), slice.lastIndexOf(' '))
+      const idx = cut > 40 ? cut : maxChunk
+      chunks.push(rest.slice(0, idx).trim())
+      rest = rest.slice(idx).trim().replace(/^,\s*/, '')
+    }
+    if (rest) chunks.push(rest)
+  }
+
+  for (const sentence of sentences) {
+    if (
+      chunks.length > 0 &&
+      chunks[chunks.length - 1].length + 1 + sentence.length <= maxChunk
+    ) {
+      chunks[chunks.length - 1] = `${chunks[chunks.length - 1]} ${sentence}`
+    } else {
+      pushWrapped(sentence)
+    }
+  }
+
+  return chunks
+}
+
+/**
  * Extracts a crisp first sentence (or two short sentences) for card hover narration.
  */
 export function conciseSummary(raw, maxLen = 175) {
