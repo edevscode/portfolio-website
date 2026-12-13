@@ -1,0 +1,223 @@
+/* ── Opt-In Voice Guide Pill (bottom-right, mirrors SeasonalEffectsToggle on bottom-left) ── */
+.voice-guide-pill {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--theme-surface, #ffffff) 92%, transparent);
+  color: var(--theme-heading-on-surface, var(--theme-text));
+  border: 1px solid var(--theme-surface-border, var(--theme-border));
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.voice-guide-pill:hover {
+  transform: translateY(-2px);
+  border-color: var(--theme-accent-on-surface, var(--accent-color));
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.16);
+}
+
+.voice-guide-pill:focus-visible {
+  outline: 2px solid var(--theme-accent-on-surface, var(--accent-color));
+  outline-offset: 3px;
+}
+
+.voice-guide-pill-icon {
+  color: var(--theme-accent-on-surface, var(--accent-color));
+  flex-shrink: 0;
+}
+
+/* ── Active Voice Guide Dock ── */
+.voice-guide-dock {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  width: min(340px, calc(100vw - 84px));
+  padding: 11px 13px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--theme-surface, #ffffff) 95%, transparent);
+  color: var(--theme-surface-text, var(--theme-text));
+  border: 1px solid var(--theme-surface-border, var(--theme-border));
+  box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  animation: vg-slide-up 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.voice-guide-dock.is-speaking {
+  border-color: color-mix(in srgb, var(--accent-color) 52%, var(--theme-surface-border));
+}
+
+@keyframes vg-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.voice-guide-dock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.voice-guide-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* 3-bar speaking waveform */
+.voice-guide-waves {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.voice-guide-waves i {
+  display: block;
+  width: 2.5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--theme-accent-on-surface, var(--accent-color));
+  opacity: 0.55;
+  transition: opacity 0.2s ease, height 0.2s ease;
+}
+
+.voice-guide-dock.is-speaking .voice-guide-waves i {
+  opacity: 1;
+  animation: vg-wave 0.9s ease-in-out infinite;
+}
+
+.voice-guide-dock.is-speaking .voice-guide-waves i:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.voice-guide-dock.is-speaking .voice-guide-waves i:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+@keyframes vg-wave {
+  0%, 100% { height: 4px; }
+  50% { height: 13px; }
+}
+
+.voice-guide-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--theme-accent-on-surface, var(--accent-color));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.voice-guide-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.voice-guide-btn {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid var(--theme-surface-border, var(--theme-border));
+  background: var(--theme-bg);
+  color: var(--theme-text-muted);
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.voice-guide-btn:hover {
+  color: var(--theme-heading);
+  border-color: var(--theme-border-strong);
+}
+
+.voice-guide-btn--close:hover {
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.35);
+}
+
+.voice-guide-btn:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.voice-guide-caption {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: var(--theme-surface-text, var(--theme-text));
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Subtle highlight ring on the card currently being narrated */
+[data-voice-active='true'] {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-color) 55%, transparent) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-guide-dock {
+    animation: none;
+  }
+
+  .voice-guide-dock.is-speaking .voice-guide-waves i {
+    animation: none;
+    height: 9px;
+  }
+}
+
+@media (max-width: 600px) {
+  .voice-guide-pill {
+    right: 14px;
+    bottom: 14px;
+    height: 38px;
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+
+  .voice-guide-dock {
+    right: 14px;
+    bottom: 14px;
+    width: calc(100vw - 74px);
+    padding: 10px 12px;
+  }
+}
+
+@media print {
+  .voice-guide-pill,
+  .voice-guide-dock {
+    display: none !important;
+  }
+}

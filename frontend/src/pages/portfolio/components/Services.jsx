@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useReveal } from '../../../hooks/useReveal'
 import { getServiceIcon } from '../../../utils/serviceIcons'
+import { conciseSummary } from '../../../utils/voiceGuide'
 import EasterEgg from '../../../features/seasonal/components/EasterEgg'
 import './Services.css'
 
@@ -66,8 +67,17 @@ export default function Services({ services = [], projects = [] }) {
             const slug = service.example_project_slug || service.exampleSlug
             const example = slug ? projectsBySlug.get(slug) : null
             const body = service.description ?? service.body ?? ''
+            const toolNote = tools.length > 0 ? ` Key tools include ${tools.slice(0, 4).join(', ')}.` : ''
+            const voiceText = `${service.title}. ${conciseSummary(body, 150)}${toolNote}`
             return (
-              <li key={service.id ?? service.title} className="service-card" data-seasonal-surface="">
+              <li
+                key={service.id ?? service.title}
+                className="service-card"
+                data-seasonal-surface=""
+                data-voice-id={`service-${service.id ?? service.title}`}
+                data-voice-title={service.title}
+                data-voice-text={voiceText}
+              >
                 <span className="service-icon" aria-hidden="true">
                   <Icon size={22} />
                 </span>

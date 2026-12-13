@@ -3,6 +3,7 @@ import { useSeasonContext } from '../../../context/useSeasonContext'
 import { useTheme } from '../../../context/ThemeContext'
 import { useReveal } from '../../../hooks/useReveal'
 import Prose from '../../../components/Prose'
+import { conciseSummary } from '../../../utils/voiceGuide'
 import './About.css'
 
 function hasVisibleText(val) {
@@ -119,7 +120,13 @@ export default function About({
           {hasDetailCards && (
             <div className="about-content">
               {showBackground && (
-                <div className="about-block" data-seasonal-surface="">
+                <div
+                  className="about-block"
+                  data-seasonal-surface=""
+                  data-voice-id="about-background"
+                  data-voice-title="Background"
+                  data-voice-text={`Background. ${conciseSummary(about.about_background, 190)}`}
+                >
                   <div className="about-block-label">Background</div>
                   <Prose style={{ color: 'var(--theme-text)' }}>
                     {about.about_background}
@@ -128,7 +135,13 @@ export default function About({
               )}
 
               {showSpecialization && (
-                <div className="about-block" data-seasonal-surface="">
+                <div
+                  className="about-block"
+                  data-seasonal-surface=""
+                  data-voice-id="about-specialization"
+                  data-voice-title="Specialization"
+                  data-voice-text={`Specialization. ${conciseSummary(about.about_specialization, 190)}`}
+                >
                   <div className="about-block-label">Specialization</div>
                   <Prose style={{ color: 'var(--theme-text)' }}>
                     {about.about_specialization}
@@ -137,7 +150,13 @@ export default function About({
               )}
 
               {showAboutText && (
-                <div className="about-block" data-seasonal-surface="">
+                <div
+                  className="about-block"
+                  data-seasonal-surface=""
+                  data-voice-id="about-overview"
+                  data-voice-title="Overview"
+                  data-voice-text={`Overview. ${conciseSummary(about.about_text, 190)}`}
+                >
                   <div className="about-block-label">Overview</div>
                   <Prose style={{ color: 'var(--theme-text)' }}>
                     {about.about_text}

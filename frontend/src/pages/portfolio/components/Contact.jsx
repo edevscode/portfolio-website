@@ -243,7 +243,13 @@ export default function Contact({ about, socialLinks, services = [] }) {
           </div>
 
           {/* Right: form */}
-          <div className="contact-form-wrap" data-seasonal-surface="">
+          <div
+            className="contact-form-wrap"
+            data-seasonal-surface=""
+            data-voice-id="contact-form"
+            data-voice-title="Project Inquiry Form"
+            data-voice-text="Send Eron a message directly. Choose what you need, optionally set a timeline, and share a quick overview of your project."
+          >
             {status === 'success' ? (
               <div className="contact-success">
                 <div className="contact-success-icon">

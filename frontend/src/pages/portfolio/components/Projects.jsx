@@ -9,6 +9,7 @@ import {
   warmProjectMedia,
 } from '../../../utils/media'
 import { previewText } from '../../../utils/text'
+import { conciseSummary } from '../../../utils/voiceGuide'
 import { useReveal } from '../../../hooks/useReveal'
 import './Projects.css'
 
@@ -68,10 +69,16 @@ function ProjectCard({ project, spotlight = false, eager = false, showFeaturedTa
     if (w && h) setIsPortrait(h > w * 1.05)
   }
 
+  const voiceSummary = conciseSummary(desc, 165)
+  const voiceText = `${showFeaturedTag ? 'Featured project: ' : ''}${project.title}, a ${badgeLabel.toLowerCase()}. ${voiceSummary}`
+
   return (
     <article
       className={`pcard${spotlight ? ' pcard--spotlight' : ''}`}
       data-seasonal-surface=""
+      data-voice-id={`project-${project.slug || project.id}`}
+      data-voice-title={project.title}
+      data-voice-text={voiceText}
       onMouseEnter={handleWarm}
       onFocus={handleWarm}
     >

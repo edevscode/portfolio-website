@@ -3,6 +3,7 @@ import { useSeasonContext } from '../../../context/useSeasonContext'
 import { useTheme } from '../../../context/ThemeContext'
 import { useReveal } from '../../../hooks/useReveal'
 import Prose from '../../../components/Prose'
+import { conciseSummary } from '../../../utils/voiceGuide'
 import './Experience.css'
 
 function fmtDate(str) {
@@ -86,7 +87,13 @@ export default function Experience({ experiences }) {
                 </div>
 
                 {/* Card */}
-                <div className="exp-card" data-seasonal-surface="">
+                <div
+                  className="exp-card"
+                  data-seasonal-surface=""
+                  data-voice-id={`exp-${exp.id}`}
+                  data-voice-title={exp.title}
+                  data-voice-text={`${exp.title}${exp.company ? ` with ${exp.company}` : ''}, from ${fmtDate(exp.start_date)} to ${exp.is_current ? 'present' : fmtDate(exp.end_date)}. ${conciseSummary(exp.description, 155)}`}
+                >
                   <div className="exp-card-head">
                     <div className="exp-card-primary">
                       <h3 className="exp-role">{exp.title}</h3>

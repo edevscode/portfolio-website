@@ -15,6 +15,7 @@ import Experience from './components/Experience'
 import Certificates from './components/Certificates'
 import Contact from './components/Contact'
 import Footer from './components/Footer'
+import VoiceGuide from './components/VoiceGuide'
 import { formatRole } from '../../utils/text'
 import { DEFAULT_SERVICES } from '../../utils/serviceIcons'
 import { warmProjectMedia } from '../../utils/media'
@@ -305,6 +306,7 @@ export default function PortfolioViewer() {
       />
       <Footer socialLinks={portfolio?.social_links} brandName={brandName} sections={availableSections} />
       <SeasonalEffectsToggle />
+      <VoiceGuide portfolio={portfolio} paused={showResume} />
 
       {showResume && resumeFileUrl && (
         <Suspense fallback={null}>

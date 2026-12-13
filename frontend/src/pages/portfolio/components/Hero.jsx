@@ -138,7 +138,13 @@ export default function Hero({ about, socialLinks = [] }) {
           <div className="hero-photo-wrap">
             <div className="hero-photo-backdrop" aria-hidden="true" />
             {/* Seasonal snow, leaves or petals settle on top of the photo */}
-            <div className="hero-photo-frame" data-seasonal-surface="">
+            <div
+              className="hero-photo-frame"
+              data-seasonal-surface=""
+              data-voice-id="hero-profile"
+              data-voice-title={name}
+              data-voice-text={`${name}${about?.location ? `, based in ${about.location}` : ''}. ${tagline || 'Building working software systems and practical automations.'}`}
+            >
               {profileImage ? (
                 <img
                   src={cloudinaryImage(profileImage, { width: 800 })}

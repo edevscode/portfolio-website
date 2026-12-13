@@ -127,11 +127,17 @@ export default function Skills({ skills }) {
               group.dots ? 'bento-card--dots' : '',
             ].filter(Boolean).join(' ')
 
+            const skillListText = group.skills.map((s) => s.name).join(', ')
+            const voiceText = `${group.title}: ${group.subtitle}. Tools include ${skillListText}.`
+
             return (
               <article
                 key={group.id}
                 className={cardClasses}
                 data-seasonal-surface=""
+                data-voice-id={`skills-${group.id}`}
+                data-voice-title={group.title}
+                data-voice-text={voiceText}
                 style={{ '--bento-delay': `${groupIdx * 75}ms` }}
                 onPointerMove={handleCardPointerMove}
               >

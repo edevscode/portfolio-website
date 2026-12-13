@@ -297,6 +297,9 @@ function CertCard({ cert, primary, accent, showFeaturedBadge }) {
       <article
         className={`cert-card${showFeaturedBadge ? ' cert-card--featured' : ''}`}
         data-seasonal-surface=""
+        data-voice-id={`cert-${cert.id}`}
+        data-voice-title={cert.title}
+        data-voice-text={`${cert.title}${cert.issuer ? `, issued by ${cert.issuer}` : ''}${issued ? ` in ${issued}` : ''}. Click to view the credential.`}
         style={{ '--primary': primary, '--accent': accent }}
       >
         {cover ? (
