@@ -119,7 +119,7 @@ export default function About({
           {hasDetailCards && (
             <div className="about-content">
               {showBackground && (
-                <div className="about-block">
+                <div className="about-block" data-seasonal-surface="">
                   <div className="about-block-label">Background</div>
                   <Prose style={{ color: 'var(--theme-text)' }}>
                     {about.about_background}
@@ -128,7 +128,7 @@ export default function About({
               )}
 
               {showSpecialization && (
-                <div className="about-block">
+                <div className="about-block" data-seasonal-surface="">
                   <div className="about-block-label">Specialization</div>
                   <Prose style={{ color: 'var(--theme-text)' }}>
                     {about.about_specialization}
@@ -137,7 +137,7 @@ export default function About({
               )}
 
               {showAboutText && (
-                <div className="about-block">
+                <div className="about-block" data-seasonal-surface="">
                   <div className="about-block-label">Overview</div>
                   <Prose style={{ color: 'var(--theme-text)' }}>
                     {about.about_text}

@@ -67,7 +67,7 @@ export default function Services({ services = [], projects = [] }) {
             const example = slug ? projectsBySlug.get(slug) : null
             const body = service.description ?? service.body ?? ''
             return (
-              <li key={service.id ?? service.title} className="service-card">
+              <li key={service.id ?? service.title} className="service-card" data-seasonal-surface="">
                 <span className="service-icon" aria-hidden="true">
                   <Icon size={22} />
                 </span>

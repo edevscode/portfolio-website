@@ -71,6 +71,7 @@ function ProjectCard({ project, spotlight = false, eager = false, showFeaturedTa
   return (
     <article
       className={`pcard${spotlight ? ' pcard--spotlight' : ''}`}
+      data-seasonal-surface=""
       onMouseEnter={handleWarm}
       onFocus={handleWarm}
     >

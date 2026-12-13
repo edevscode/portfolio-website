@@ -86,7 +86,7 @@ export default function Experience({ experiences }) {
                 </div>
 
                 {/* Card */}
-                <div className="exp-card">
+                <div className="exp-card" data-seasonal-surface="">
                   <div className="exp-card-head">
                     <div className="exp-card-primary">
                       <h3 className="exp-role">{exp.title}</h3>

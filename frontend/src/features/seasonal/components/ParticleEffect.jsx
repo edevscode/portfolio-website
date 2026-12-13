@@ -315,7 +315,8 @@ class Surface {
   measure(viewportHeight) {
     const rect = this.el.getBoundingClientRect()
     this.rect = rect
-    this.visible = rect.width >= 24 && rect.height >= 12 && rect.bottom > -40 && rect.top < viewportHeight + 40
+    const hiddenByReveal = Boolean(this.el.closest('.pv-reveal:not(.pv-reveal--visible)'))
+    this.visible = !hiddenByReveal && rect.width >= 24 && rect.height >= 12 && rect.bottom > -40 && rect.top < viewportHeight + 40
     if (this.visible && Math.abs(rect.width - this.width) > 0.5) this.build(rect)
   }
 
@@ -496,11 +497,11 @@ class Surface {
 
     ctx.save()
     ctx.globalAlpha = alpha
-    // The part below the element's edge is hidden behind the element itself
+    // Hug the element's top border cleanly on the front canvas (under navbar & modals)
     ctx.beginPath()
-    ctx.moveTo(left + a * step, top + base[a] + 2)
+    ctx.moveTo(left + a * step, top + base[a] + 1)
     for (let i = a; i <= b; i++) ctx.lineTo(left + i * step, top + base[i] - h[i])
-    for (let i = b; i >= a; i--) ctx.lineTo(left + i * step, top + base[i] + 2)
+    for (let i = b; i >= a; i--) ctx.lineTo(left + i * step, top + base[i] + 1)
     ctx.closePath()
     const fill = ctx.createLinearGradient(0, top - 12, 0, top + 2)
     fill.addColorStop(0, style.top)
@@ -791,14 +792,14 @@ const ParticleEffect = ({
       const gust = Math.hypot(pointer.vx, pointer.vy)
       const windy = pointer.seen && gust > 30
 
-      // What has settled, under the falling particles
+      // What has settled — painted on front canvas so opaque sections (Projects, About, Certificates) show it too
       for (const surface of surfaces) {
         surface.measure(height)
         if (!surface.visible) continue
         if (windy && gust > BLOW_SPEED && presence > 0.5) surface.blow(pointer.x, pointer.y, gust, launch)
         surface.update(dt)
-        if (surfaceMode === 'drift') surface.drawDrift(ctx, presence, capLook)
-        else surface.drawPile(ctx, presence, type, palette)
+        if (surfaceMode === 'drift') surface.drawDrift(fctx, presence, capLook)
+        else surface.drawPile(fctx, presence, type, palette)
       }
 
       // A breeze that slowly changes strength and direction

@@ -294,7 +294,11 @@ function CertCard({ cert, primary, accent, showFeaturedBadge }) {
         <DocViewer {...viewingDoc} onClose={() => setViewingDoc(null)} />
       )}
 
-      <article className={`cert-card${showFeaturedBadge ? ' cert-card--featured' : ''}`} style={{ '--primary': primary, '--accent': accent }}>
+      <article
+        className={`cert-card${showFeaturedBadge ? ' cert-card--featured' : ''}`}
+        data-seasonal-surface=""
+        style={{ '--primary': primary, '--accent': accent }}
+      >
         {cover ? (
           <button
             type="button"
