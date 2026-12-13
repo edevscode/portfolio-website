@@ -33,6 +33,21 @@
   line-height: 1.12;
 }
 
+.skills-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.skills-motif-note {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--theme-text-muted);
+  letter-spacing: 0.02em;
+}
+
 .skills-count {
   font-family: var(--font-mono);
   font-size: 12px;
@@ -45,7 +60,281 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Skill chips ── */
+/* ═══════════════════════════════════════════════════════════════════════════
+   OPTION B: CULTURAL SEASONAL HANGING GARLAND
+   ═══════════════════════════════════════════════════════════════════════════ */
+.skills-garland {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.skill-garland-row {
+  position: relative;
+  padding-top: 2px;
+}
+
+.skill-garland-wire {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 36px;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.skill-garland-bulb {
+  animation: skill-bulb-twinkle 3.2s ease-in-out var(--b-delay, 0s) infinite;
+}
+
+@keyframes skill-bulb-twinkle {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+.skill-garland-items {
+  position: relative;
+  z-index: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0 12px;
+  display: flex;
+  justify-content: space-evenly;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.skill-hanger-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: var(--wire-y, 14px);
+  flex: 0 1 auto;
+  min-width: 0;
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1) var(--enter-delay, 0ms),
+              transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--enter-delay, 0ms);
+}
+
+.pv-reveal--visible .skill-hanger-slot {
+  opacity: 1;
+  transform: none;
+}
+
+.skill-pendulum {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: top center;
+  animation: skill-gentle-sway var(--sway-dur, 5.2s) ease-in-out var(--sway-delay, 0s) infinite;
+  will-change: transform;
+}
+
+@keyframes skill-gentle-sway {
+  0%, 100% { transform: rotate(calc(var(--sway-amp, 2.5deg) * -1)); }
+  50% { transform: rotate(var(--sway-amp, 2.5deg)); }
+}
+
+.skill-pendulum:hover,
+.skill-pendulum:focus-within,
+.skill-pendulum.is-nudged {
+  animation: skill-nudge-swing 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  z-index: 6;
+}
+
+@keyframes skill-nudge-swing {
+  0%   { transform: rotate(0deg) translateY(0); }
+  24%  { transform: rotate(4.4deg) translateY(-1px); }
+  54%  { transform: rotate(-2.5deg) translateY(-1px); }
+  78%  { transform: rotate(1.1deg) translateY(0); }
+  100% { transform: rotate(0deg) translateY(0); }
+}
+
+/* Vertical hanging cord */
+.skill-cord {
+  width: 2px;
+  height: var(--cord-len, 14px);
+  border-radius: 1px;
+  background: linear-gradient(180deg, var(--g-cord-top) 0%, var(--g-cord-bottom) 100%);
+  opacity: 0.9;
+}
+
+/* Top handcrafted crest */
+.skill-ornament-crest {
+  display: block;
+  margin-top: -3px;
+  margin-bottom: -7px;
+  z-index: 2;
+  flex-shrink: 0;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
+}
+
+.skill-pendulum:hover .skill-ornament-crest,
+.skill-pendulum:focus-within .skill-ornament-crest,
+.skill-pendulum.is-nudged .skill-ornament-crest {
+  transform: scale(1.2) rotate(10deg);
+  filter: drop-shadow(0 0 8px var(--g-card-glow));
+}
+
+/* Hanging ornament badge body (Option B festive medallion) */
+.skill-ornament {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  padding: 9px 17px;
+  border-radius: 14px 14px 18px 18px;
+  background: radial-gradient(
+    circle at 50% 18%,
+    var(--g-card-top) 0%,
+    var(--g-card-mid) 68%,
+    var(--g-card-bottom) 100%
+  );
+  border: 1.5px solid var(--g-card-border);
+  box-shadow:
+    0 0 0 2px var(--g-card-ring),
+    0 6px 16px rgba(0, 0, 0, 0.11),
+    inset 0 0 12px var(--g-card-inner-glow);
+  color: var(--g-card-text);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.22s ease,
+    box-shadow 0.22s ease,
+    transform 0.22s ease;
+}
+
+.skills-garland--dark .skill-ornament {
+  box-shadow:
+    0 0 0 2px var(--g-card-ring),
+    0 8px 22px rgba(0, 0, 0, 0.42),
+    inset 0 0 14px var(--g-card-inner-glow);
+}
+
+/* Decorative accent pins on left & right of ornament */
+.skill-ornament::before,
+.skill-ornament::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--g-pin-dot);
+  transform: translateY(-50%);
+  box-shadow: 0 0 0 1.5px var(--g-pin-ring);
+}
+
+.skill-ornament::before { left: 6px; }
+.skill-ornament::after { right: 6px; }
+
+.skill-ornament-name {
+  padding: 0 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.skill-pendulum:hover .skill-ornament,
+.skill-pendulum:focus-within .skill-ornament,
+.skill-pendulum.is-nudged .skill-ornament {
+  border-color: var(--g-card-hover-border);
+  box-shadow:
+    0 0 0 2.5px var(--g-card-ring),
+    0 10px 24px rgba(0, 0, 0, 0.18),
+    0 0 22px var(--g-card-glow);
+}
+
+.skill-ornament:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 3px;
+}
+
+/* ── Season-specific ornament silhouette nuances ── */
+
+/* Chinese New Year: curved silk lantern cushion with vertical ribs */
+.skill-ornament--lantern {
+  border-radius: 18px;
+}
+
+.skill-ornament--lantern::before,
+.skill-ornament--lantern::after {
+  width: 2px;
+  height: 62%;
+  border-radius: 2px;
+  opacity: 0.42;
+  box-shadow: none;
+}
+
+/* Summer: Filipino fiesta banderitas with rotating vibrant border accent */
+.skill-ornament--banderitas {
+  border-radius: 10px 10px 16px 16px;
+  border-top-width: 2.5px;
+  border-top-color: var(--fiesta-accent, var(--g-card-border));
+}
+
+.skill-ornament--banderitas::before,
+.skill-ornament--banderitas::after {
+  background: var(--fiesta-accent, var(--g-pin-dot));
+}
+
+/* Spring: Japanese Hanami tanzaku wishing tag */
+.skill-ornament--tanzaku {
+  border-radius: 8px 8px 12px 12px;
+}
+
+/* Winter: Nordic Himmeli crisp faceted prism feel */
+.skill-ornament--himmeli {
+  border-radius: 8px;
+}
+
+.skill-ornament--himmeli::before,
+.skill-ornament--himmeli::after {
+  border-radius: 1px;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+/* Halloween: Samhain warm glowing lantern aura */
+.skill-ornament--samhain {
+  border-radius: 12px 12px 16px 16px;
+}
+
+/* Default gallery wire: sleek architectural pill */
+.skill-ornament--gallery {
+  border-radius: 11px;
+}
+
+/* Bottom hanging tails / tassels */
+.skill-ornament-tails {
+  display: block;
+  margin-top: -2px;
+  flex-shrink: 0;
+  opacity: 0.9;
+  transition: opacity 0.22s ease, transform 0.25s ease;
+}
+
+.skill-pendulum:hover .skill-ornament-tails,
+.skill-pendulum:focus-within .skill-ornament-tails,
+.skill-pendulum.is-nudged .skill-ornament-tails {
+  opacity: 1;
+}
+
+/* Visitor paused seasonal effects: decor stays hung, holds completely still */
+.skills-garland[data-paused='true'] .skill-pendulum,
+.skills-garland[data-paused='true'] .skill-garland-bulb {
+  animation: none !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MINIMALIST / EFFECTS-OFF FALLBACK CHIPS
+   ═══════════════════════════════════════════════════════════════════════════ */
 .skills-container {
   list-style: none;
   margin: 0;
@@ -64,7 +353,18 @@
   border: 1px solid var(--theme-surface-border);
   border-radius: 10px;
   cursor: default;
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.4s ease var(--enter-delay, 0ms),
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1) var(--enter-delay, 0ms),
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.pv-reveal--visible .skill-badge {
+  opacity: 1;
+  transform: none;
 }
 
 .skill-dot {
@@ -95,20 +395,87 @@
   transform: scale(1.25);
 }
 
+/* ── Reduced motion ── */
+@media (prefers-reduced-motion: reduce) {
+  .skill-pendulum,
+  .skill-garland-bulb {
+    animation: none !important;
+  }
+
+  .skill-hanger-slot,
+  .skill-badge {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
 /* ── Responsive ── */
 @media (max-width: 768px) {
   .skills {
-    padding: 64px 20px;
+    padding: 64px 18px;
   }
 
   .skills-heading {
     margin-bottom: 28px;
   }
+
+  .skills-garland {
+    gap: 18px;
+  }
+
+  .skill-garland-items {
+    padding: 0 6px;
+    gap: 10px;
+  }
+
+  .skill-ornament {
+    font-size: 13px;
+    padding: 8px 14px;
+  }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 520px) {
   .skills {
-    padding: 52px 16px;
+    padding: 52px 14px;
+  }
+
+  .skills-motif-note {
+    display: none;
+  }
+
+  .skills-garland {
+    gap: 14px;
+  }
+
+  .skill-garland-items {
+    padding: 0 2px;
+    gap: 7px;
+  }
+
+  .skill-ornament {
+    font-size: 12px;
+    padding: 7px 10px;
+    white-space: normal;
+  }
+
+  .skill-ornament::before,
+  .skill-ornament::after {
+    display: none;
+  }
+
+  .skill-ornament-name {
+    padding: 0;
+  }
+
+  .skill-ornament-crest {
+    transform: scale(0.86);
+    margin-bottom: -8px;
+  }
+
+  .skill-ornament-tails {
+    transform: scale(0.85);
+    margin-top: -3px;
   }
 
   .skills-container {
