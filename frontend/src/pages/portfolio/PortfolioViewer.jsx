@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react'
+import React, { Suspense, lazy, useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useLocation } from 'react-router-dom'
 import { apiService, API_BASE_URL } from '../../services/apiService'
 import { cache, CACHE_KEYS, CACHE_TTL } from '../../services/cache'
@@ -15,13 +15,14 @@ import Experience from './components/Experience'
 import Certificates from './components/Certificates'
 import Contact from './components/Contact'
 import Footer from './components/Footer'
-import ResumeViewer from './components/ResumeViewer'
 import { formatRole } from '../../utils/text'
 import { DEFAULT_SERVICES } from '../../utils/serviceIcons'
 import { warmProjectMedia } from '../../utils/media'
 import './PortfolioViewer.css'
 import '../../features/seasonal/styles/seasonal.css'
 import '../../features/seasonal/styles/seasonal-decorations.css'
+
+const ResumeViewer = lazy(() => import('./components/ResumeViewer'))
 
 function PortfolioSkeleton() {
   return (
@@ -85,9 +86,35 @@ export default function PortfolioViewer() {
     accent: seasonConfig?.colors?.accent || '#4da6ff'
   }
 
+  const loadPortfolio = useCallback(async () => {
+    const cached = cache.get(CACHE_KEYS.portfolio)
+    if (cached) {
+      // Serve from cache instantly, revalidate in background
+      setPortfolio(cached)
+      setLoading(false)
+      apiService.getPortfolio()
+        .then(res => {
+          cache.set(CACHE_KEYS.portfolio, res.data, CACHE_TTL.portfolio)
+          setPortfolio(res.data)
+        })
+        .catch(() => {})
+      return
+    }
+
+    try {
+      const response = await apiService.getPortfolio()
+      cache.set(CACHE_KEYS.portfolio, response.data, CACHE_TTL.portfolio)
+      setPortfolio(response.data)
+    } catch (error) {
+      console.error('Failed to load portfolio:', error)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
   useEffect(() => {
     loadPortfolio()
-    const interval = setInterval(refreshTheme, 3600000)
+    const interval = setInterval(() => refreshThemeRef.current?.(), 3600000)
     // Log visit once per browser session
     if (!sessionStorage.getItem('_pv')) {
       apiService.logVisit({ referrer: document.referrer || '' })
@@ -95,7 +122,7 @@ export default function PortfolioViewer() {
         .catch(() => {})
     }
     return () => clearInterval(interval)
-  }, [])
+  }, [loadPortfolio])
 
   // Silently re-fetch when Admin saves in another tab or when TTL expires while tab was inactive
   useEffect(() => {
@@ -131,32 +158,6 @@ export default function PortfolioViewer() {
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [])
-
-  const loadPortfolio = async () => {
-    const cached = cache.get(CACHE_KEYS.portfolio)
-    if (cached) {
-      // Serve from cache instantly, revalidate in background
-      setPortfolio(cached)
-      setLoading(false)
-      apiService.getPortfolio()
-        .then(res => {
-          cache.set(CACHE_KEYS.portfolio, res.data, CACHE_TTL.portfolio)
-          setPortfolio(res.data)
-        })
-        .catch(() => {})
-      return
-    }
-
-    try {
-      const response = await apiService.getPortfolio()
-      cache.set(CACHE_KEYS.portfolio, response.data, CACHE_TTL.portfolio)
-      setPortfolio(response.data)
-    } catch (error) {
-      console.error('Failed to load portfolio:', error)
-    } finally {
-      setLoading(false)
-    }
-  }
 
   // After portfolio loads, prefetch uncached project JSON and warm top project media during browser idle time
   useEffect(() => {
@@ -306,11 +307,14 @@ export default function PortfolioViewer() {
       <SeasonalEffectsToggle />
 
       {showResume && resumeFileUrl && (
-        <ResumeViewer
-          url={resumeFileUrl}
-          onClose={() => setShowResume(false)}
-          colors={colors}
-        />
+        <Suspense fallback={null}>
+          <ResumeViewer
+            url={resumeFileUrl}
+            fileName={`${brandName}_Resume`}
+            onClose={() => setShowResume(false)}
+            colors={colors}
+          />
+        </Suspense>
       )}
     </div>
   )

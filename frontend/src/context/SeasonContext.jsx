@@ -19,23 +19,9 @@
  * </SeasonProvider>
  */
 
-import React, { createContext, useState, useEffect, useCallback, useMemo } from 'react'
+import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { getCurrentSeason, getSeasonConfig } from '../features/seasonal/config/seasonConfig'
-
-// Create context
-export const SeasonContext = createContext({
-  season: 'fall',
-  config: {},
-  monthRange: {},
-  isLoading: false,
-  error: null,
-  setSeason: () => {},
-  resetToAutoDetect: () => {},
-  animationsEnabled: true,
-  setAnimationsEnabled: () => {},
-  effectsPaused: false,
-  setEffectsPaused: () => {},
-})
+import { SeasonContext } from './useSeasonContext'
 
 // A visitor's choice to pause the seasonal effects, kept for their next visit
 const PAUSE_KEY = 'pv:seasonal-effects-paused'
@@ -193,5 +179,3 @@ export const SeasonProvider = ({ children, apiUrl = null }) => {
 
   return <SeasonContext.Provider value={contextValue}>{children}</SeasonContext.Provider>
 }
-
-export default SeasonContext

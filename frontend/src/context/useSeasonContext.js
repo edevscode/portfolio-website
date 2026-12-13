@@ -12,8 +12,21 @@
  * }
  */
 
-import { useContext } from 'react'
-import { SeasonContext } from './SeasonContext'
+import { createContext, useContext } from 'react'
+
+export const SeasonContext = createContext({
+  season: 'autumn',
+  config: {},
+  monthRange: {},
+  isLoading: false,
+  error: null,
+  setSeason: () => {},
+  resetToAutoDetect: () => {},
+  animationsEnabled: true,
+  setAnimationsEnabled: () => {},
+  effectsPaused: false,
+  setEffectsPaused: () => {},
+})
 
 /**
  * Hook to access season context

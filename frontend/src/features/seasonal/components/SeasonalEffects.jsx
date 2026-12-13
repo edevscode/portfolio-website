@@ -256,8 +256,8 @@ export const SeasonalHeader = ({
  * SEASON INFORMATION COMPONENT
  * Displays current active theme/season and allows manual override
  */
-export const SeasonInfo = ({ onSeasonChange = null, theme = null, isAdminThemeActive = false }) => {
-  const { season, config, isAutoDetect, setSeason, resetToAutoDetect } = useSeasonContext()
+export const SeasonInfo = ({ theme = null, isAdminThemeActive = false }) => {
+  const { config, isAutoDetect, resetToAutoDetect } = useSeasonContext()
 
   return (
     <div className="season-info">

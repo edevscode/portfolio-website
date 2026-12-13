@@ -1,7 +1,8 @@
 import { API_BASE_URL } from '../services/apiService'
 
-// Matches a Cloudinary image or video delivery URL and splits it after "/upload/".
+// Matches a Cloudinary image, raw, or video delivery URL and splits it after "/upload/".
 const CLOUDINARY_IMAGE = /^(https?:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.+)$/i
+const CLOUDINARY_RAW = /^(https?:\/\/res\.cloudinary\.com\/[^/]+\/raw\/upload\/)(.+)$/i
 const CLOUDINARY_VIDEO = /^(https?:\/\/res\.cloudinary\.com\/[^/]+\/video\/upload\/)(.+)$/i
 const VIDEO_EXT = /\.(?:mp4|webm|mov|mkv|avi|m4v|ogv)(?=$|\?)/i
 const NON_WEB_VIDEO_EXT = /\.(?:mov|mkv|avi|m4v|ogv)(?=$|\?)/i
@@ -89,6 +90,30 @@ export function cloudinaryPdfPreview(url, { width = 480, height } = {}) {
   const rest = match[2].replace(/\.pdf(?=$|\?)/i, '.jpg')
   const crop = height ? 'fill' : 'limit'
   return match[1] + insertTransform(rest, buildTransform({ width, height, crop, gravity: height ? 'north' : undefined, page: 1 }))
+}
+
+/**
+ * Adds Cloudinary's `fl_attachment` flag so cross-origin PDFs/docs trigger a
+ * real file download with a clean filename instead of navigating the tab away.
+ * Returns '' for non-Cloudinary URLs.
+ */
+export function cloudinaryAttachmentUrl(url, fileName = '') {
+  const abs = resolveMediaUrl(url)
+  const imgMatch = abs.match(CLOUDINARY_IMAGE)
+  if (imgMatch) {
+    const safeName = String(fileName || '')
+      .replace(/\.[^.]+$/, '')
+      .replace(/[^a-zA-Z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 80)
+    const flag = safeName ? `fl_attachment:${safeName}` : 'fl_attachment'
+    return imgMatch[1] + insertTransform(imgMatch[2], flag)
+  }
+  const rawMatch = abs.match(CLOUDINARY_RAW)
+  if (rawMatch) {
+    return rawMatch[1] + insertTransform(rawMatch[2], 'fl_attachment')
+  }
+  return ''
 }
 
 /**

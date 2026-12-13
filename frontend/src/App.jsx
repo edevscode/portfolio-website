@@ -1,16 +1,18 @@
-import React, { useState, useEffect } from 'react'
+import React, { Suspense, lazy, useState, useEffect } from 'react'
 import { Routes, Route, useLocation } from 'react-router-dom'
 import './App.css'
-import AdminDashboard from './pages/admin/AdminDashboard'
-import AdminLogin from './pages/admin/AdminLogin'
 import PortfolioViewer from './pages/portfolio/PortfolioViewer'
-import ProjectDetailsViewer from './pages/portfolio/ProjectDetailsViewer'
 import ThemeProvider, { useTheme } from './context/ThemeContext'
 import { SeasonProvider } from './context/SeasonContext'
 import { useSeasonContext } from './context/useSeasonContext'
 import { supabase } from './services/supabaseClient'
 import { apiService } from './services/apiService'
 import { clearPreview } from './features/seasonal/config/themeCatalog'
+
+// Lazy-load admin CMS and project detail routes so the public homepage stays light.
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'))
+const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'))
+const ProjectDetailsViewer = lazy(() => import('./pages/portfolio/ProjectDetailsViewer'))
 
 // Shown while a theme is being previewed from the admin (this tab only)
 function ThemePreviewBar() {
@@ -88,23 +90,25 @@ export default function App() {
       <ThemeProvider>
         <SeasonFromActiveTheme />
         <ThemePreviewBar />
-        <Routes>
-          <Route path="/admin/login" element={<AdminLogin setIsAdmin={setIsAdmin} />} />
-          <Route
-            path="/admin/*"
-            element={
-              !authReady ? (
-                <div className="loading-screen">Loading...</div>
-              ) : isAdmin ? (
-                <AdminDashboard setIsAdmin={setIsAdmin} />
-              ) : (
-                <AdminLogin setIsAdmin={setIsAdmin} />
-              )
-            }
-          />
-          <Route path="/project/:slug" element={<ProjectDetailsViewer />} />
-          <Route path="/*" element={<PortfolioViewer />} />
-        </Routes>
+        <Suspense fallback={<div className="loading-screen">Loading...</div>}>
+          <Routes>
+            <Route path="/admin/login" element={<AdminLogin setIsAdmin={setIsAdmin} />} />
+            <Route
+              path="/admin/*"
+              element={
+                !authReady ? (
+                  <div className="loading-screen">Loading...</div>
+                ) : isAdmin ? (
+                  <AdminDashboard setIsAdmin={setIsAdmin} />
+                ) : (
+                  <AdminLogin setIsAdmin={setIsAdmin} />
+                )
+              }
+            />
+            <Route path="/project/:slug" element={<ProjectDetailsViewer />} />
+            <Route path="/*" element={<PortfolioViewer />} />
+          </Routes>
+        </Suspense>
       </ThemeProvider>
     </SeasonProvider>
   )

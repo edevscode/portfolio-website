@@ -46,13 +46,6 @@ export default function SimpleRichArea({ value = '', onChange, name, placeholder
 
   useEffect(() => {
     const el = ref.current
-    if (!el) return
-    el.innerHTML = sanitizeHtml(value || '')
-    syncedValue.current = value || ''
-  }, [])
-
-  useEffect(() => {
-    const el = ref.current
     if (!el || value === syncedValue.current) return
     el.innerHTML = sanitizeHtml(value || '')
     syncedValue.current = value || ''
