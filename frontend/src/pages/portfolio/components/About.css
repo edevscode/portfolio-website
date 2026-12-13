@@ -140,25 +140,55 @@
 
 @media (max-width: 768px) {
   .about {
-    padding: 64px 20px;
+    padding: 48px 18px;
+  }
+
+  .about-layout {
+    gap: 22px;
+  }
+
+  .about-lead {
+    gap: 14px;
   }
 
   .about-intro-text {
-    font-size: 1rem;
+    font-size: 0.96rem;
+    line-height: 1.62;
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 520px) {
   .about {
-    padding: 52px 16px;
+    padding: 40px 16px;
   }
 
-  .about-intro-text {
-    font-size: 0.975rem;
+  .about-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .about-fact {
+    padding: 10px 8px;
+    border-radius: 10px;
+    text-align: center;
+    align-items: center;
+  }
+
+  .about-fact dd {
+    font-size: 1.05rem;
+  }
+
+  .about-fact dt {
+    font-size: 10px;
   }
 
   .about-block {
-    padding: 18px;
+    padding: 15px 16px;
     border-radius: 12px;
+  }
+
+  .about-block p {
+    font-size: 13.5px;
+    line-height: 1.62;
   }
 }

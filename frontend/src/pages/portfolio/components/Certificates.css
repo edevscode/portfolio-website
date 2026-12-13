@@ -489,29 +489,53 @@
 
 @media (max-width: 768px) {
   .certs-section {
-    padding: 72px 0 88px;
+    padding: 48px 0 56px;
   }
 
   .certs-heading {
-    margin-bottom: 28px;
+    margin-bottom: 22px;
   }
 }
 
 @media (max-width: 600px) {
   .certs-section {
-    padding: 56px 0 72px;
+    padding: 40px 0 48px;
+  }
+
+  .certs-inner {
+    padding: 0 16px;
   }
 
   .certs-grid {
     grid-template-columns: 1fr;
+    gap: 10px;
   }
   .cert-card {
-    gap: 14px;
-    padding: 14px;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 12px;
   }
   .cert-thumb {
-    width: 84px;
-    height: 63px;
+    width: 72px;
+    height: 54px;
+    border-radius: 8px;
+  }
+  .cert-title {
+    font-size: 14px;
+  }
+  .cert-meta-line {
+    font-size: 12px;
+  }
+  .cert-actions {
+    margin-top: 6px;
+    gap: 5px;
+  }
+  .cert-action {
+    padding: 4px 10px;
+    font-size: 11.5px;
+  }
+  .certs-toggle-wrap {
+    margin-top: 20px;
   }
   .cert-lb-nav { display: none; }
   .cert-doc-frame {

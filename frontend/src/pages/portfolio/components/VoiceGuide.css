@@ -2,8 +2,8 @@
 .voice-guide-pill {
   position: fixed;
   right: 20px;
-  bottom: 20px;
-  z-index: 60;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 80;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -43,9 +43,9 @@
 .voice-guide-dock {
   position: fixed;
   right: 20px;
-  bottom: 20px;
-  z-index: 60;
-  width: min(340px, calc(100vw - 84px));
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 80;
+  width: min(356px, calc(100vw - 84px));
   padding: 11px 13px 12px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--theme-surface, #ffffff) 95%, transparent);
@@ -201,7 +201,7 @@
 @media (max-width: 600px) {
   .voice-guide-pill {
     right: 14px;
-    bottom: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
     height: 38px;
     padding: 0 12px;
     font-size: 12.5px;
@@ -209,9 +209,20 @@
 
   .voice-guide-dock {
     right: 14px;
-    bottom: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
     width: calc(100vw - 74px);
-    padding: 10px 12px;
+    max-width: 340px;
+    padding: 9px 11px 10px;
+  }
+
+  .voice-guide-btn {
+    width: 28px;
+    height: 28px;
+  }
+
+  .voice-guide-caption {
+    font-size: 12px;
+    line-height: 1.44;
   }
 }
 

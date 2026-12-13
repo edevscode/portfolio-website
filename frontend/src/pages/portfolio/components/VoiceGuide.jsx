@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { Headphones, RotateCcw, Square, VolumeX } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Headphones, RotateCcw, Square, VolumeX } from 'lucide-react'
 import {
   buildSectionNarration,
   buildWelcomeNarration,
@@ -11,9 +11,10 @@ import {
 import './VoiceGuide.css'
 
 const HOVER_INTENT_MS = 480
+const INTERACTIVE_SELECTOR = 'a, button, input, select, textarea, label, [role="button"]'
 
 export default function VoiceGuide({ portfolio, paused = false }) {
-  const supported = isSpeechSupported()
+  const speechAvailable = isSpeechSupported()
   const [enabled, setEnabled] = useState(false)
   const [speaking, setSpeaking] = useState(false)
   const [caption, setCaption] = useState({ title: '', text: '' })
@@ -27,6 +28,7 @@ export default function VoiceGuide({ portfolio, paused = false }) {
   const activeCardElRef = useRef(null)
   const speakingIdRef = useRef(null)
   const lastSpokenIdRef = useRef(null)
+  const tourIndexRef = useRef(-1)
   const spokenSectionsRef = useRef(new Set())
   const portfolioRef = useRef(portfolio)
 
@@ -63,7 +65,7 @@ export default function VoiceGuide({ portfolio, paused = false }) {
 
   const speak = useCallback(
     (rawText, { title = 'Voice Guide', id = null, targetEl = null } = {}) => {
-      if (!isSpeechSupported()) return
+      if (!rawText) return
       const spoken = prepareSpeechText(rawText)
       const chunks = splitSpeechChunks(spoken)
       if (chunks.length === 0) return
@@ -78,9 +80,17 @@ export default function VoiceGuide({ portfolio, paused = false }) {
         targetEl.setAttribute('data-voice-active', 'true')
         activeCardElRef.current = targetEl
       }
-      speakingIdRef.current = id
       if (id) lastSpokenIdRef.current = id
       setCaption({ title, text: rawText })
+
+      // Graceful caption-only guided tour when an in-app mobile WebView disables TTS
+      if (!isSpeechSupported()) {
+        speakingIdRef.current = null
+        setSpeaking(false)
+        return
+      }
+
+      speakingIdRef.current = id
 
       try {
         window.speechSynthesis.cancel()
@@ -148,9 +158,45 @@ export default function VoiceGuide({ portfolio, paused = false }) {
     [clearActiveHighlight]
   )
 
+  const narrateCardElement = useCallback(
+    (card, { scrollIntoView = false } = {}) => {
+      if (!card) return
+      const text = card.getAttribute('data-voice-text')
+      const title = card.getAttribute('data-voice-title') || 'Overview'
+      const id = card.getAttribute('data-voice-id') || title
+      if (!text) return
+      if (id === speakingIdRef.current) return
+
+      const allCards = Array.from(document.querySelectorAll('[data-voice-text]'))
+      const foundIdx = allCards.indexOf(card)
+      if (foundIdx >= 0) tourIndexRef.current = foundIdx
+
+      if (scrollIntoView) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      }
+      speak(text, { title, id, targetEl: card })
+    },
+    [speak]
+  )
+
+  const stepTour = useCallback(
+    (delta) => {
+      const cards = Array.from(document.querySelectorAll('[data-voice-text]'))
+      if (cards.length === 0) return
+      const currentIdx = tourIndexRef.current
+      const nextIdx =
+        currentIdx < 0
+          ? delta > 0 ? 0 : cards.length - 1
+          : (currentIdx + delta + cards.length) % cards.length
+      tourIndexRef.current = nextIdx
+      narrateCardElement(cards[nextIdx], { scrollIntoView: true })
+    },
+    [narrateCardElement]
+  )
+
   // Load best English voice (Chrome populates voices asynchronously)
   useEffect(() => {
-    if (!supported) return undefined
+    if (!speechAvailable) return undefined
     const refreshVoices = () => {
       voiceRef.current = pickBestVoice(window.speechSynthesis.getVoices())
     }
@@ -159,7 +205,7 @@ export default function VoiceGuide({ portfolio, paused = false }) {
     return () => {
       window.speechSynthesis.removeEventListener?.('voiceschanged', refreshVoices)
     }
-  }, [supported])
+  }, [speechAvailable])
 
   // Stop browser speech cleanly if parent opens a modal (e.g. ResumeViewer) or component unmounts
   useEffect(() => {
@@ -171,9 +217,9 @@ export default function VoiceGuide({ portfolio, paused = false }) {
     cancelExternalSpeech()
   }, [cancelExternalSpeech])
 
-  // Hover-intent narration + section navigation commentary while enabled
+  // Desktop hover-intent narration + mobile tap-to-explain + section navigation commentary
   useEffect(() => {
-    if (!supported || !enabled || paused) return undefined
+    if (!enabled || paused) return undefined
 
     const onPointerOver = (e) => {
       if (e.pointerType === 'touch') return
@@ -186,12 +232,9 @@ export default function VoiceGuide({ portfolio, paused = false }) {
 
       hoverTimerRef.current = setTimeout(() => {
         if (hoveredElRef.current !== card) return
-        const text = card.getAttribute('data-voice-text')
-        const title = card.getAttribute('data-voice-title') || 'Overview'
-        const id = card.getAttribute('data-voice-id') || title
-        // Never interrupt or restart the card that is already actively speaking
-        if (!text || id === speakingIdRef.current || id === lastSpokenIdRef.current) return
-        speak(text, { title, id, targetEl: card })
+        const id = card.getAttribute('data-voice-id') || card.getAttribute('data-voice-title') || ''
+        if (id === speakingIdRef.current || id === lastSpokenIdRef.current) return
+        narrateCardElement(card)
       }, HOVER_INTENT_MS)
     }
 
@@ -202,27 +245,39 @@ export default function VoiceGuide({ portfolio, paused = false }) {
 
       clearTimeout(hoverTimerRef.current)
       hoveredElRef.current = null
-      // Only allow re-narrating the previous card once it has finished speaking
       if (!speakingIdRef.current) {
         lastSpokenIdRef.current = null
       }
     }
 
     const onClick = (e) => {
+      // Ignore clicks inside the Voice Guide dock itself
+      if (e.target?.closest?.('.voice-guide-dock')) return
+
       const anchor = e.target?.closest?.('a[href^="#"]')
-      if (!anchor) return
-      const href = anchor.getAttribute('href') || ''
-      const sectionId = href.slice(1).trim()
-      if (!sectionId) return
+      if (anchor) {
+        const href = anchor.getAttribute('href') || ''
+        const sectionId = href.slice(1).trim()
+        if (!sectionId) return
 
-      clearTimeout(hoverTimerRef.current)
-      if (spokenSectionsRef.current.has(sectionId)) return
+        clearTimeout(hoverTimerRef.current)
+        if (spokenSectionsRef.current.has(sectionId)) return
 
-      const intro = buildSectionNarration(sectionId, portfolioRef.current)
-      if (!intro) return
-      spokenSectionsRef.current.add(sectionId)
-      const label = anchor.textContent?.trim() || sectionId
-      speak(intro, { title: label, id: `section-${sectionId}` })
+        const intro = buildSectionNarration(sectionId, portfolioRef.current)
+        if (!intro) return
+        spokenSectionsRef.current.add(sectionId)
+        const label = anchor.textContent?.trim() || sectionId
+        speak(intro, { title: label, id: `section-${sectionId}` })
+        return
+      }
+
+      // On touch/mobile (or clicking a card's quiet background), explain the tapped card without blocking links/buttons
+      if (e.target?.closest?.(INTERACTIVE_SELECTOR)) return
+      const card = e.target?.closest?.('[data-voice-text]')
+      if (card) {
+        clearTimeout(hoverTimerRef.current)
+        narrateCardElement(card)
+      }
     }
 
     document.addEventListener('pointerover', onPointerOver, { passive: true })
@@ -236,29 +291,30 @@ export default function VoiceGuide({ portfolio, paused = false }) {
       document.removeEventListener('pointerout', onPointerOut)
       document.removeEventListener('click', onClick)
     }
-  }, [supported, enabled, paused, speak])
-
-  if (!supported) return null
+  }, [enabled, paused, speak, narrateCardElement])
 
   const handleEnable = () => {
     spokenSectionsRef.current.clear()
     lastSpokenIdRef.current = null
+    tourIndexRef.current = -1
     setEnabled(true)
     const welcome = buildWelcomeNarration(portfolio?.about, portfolio)
-    speak(welcome, { title: 'Welcome', id: 'welcome-intro' })
+    speak(welcome, { title: speechAvailable ? 'Welcome' : 'Guided Tour', id: 'welcome-intro' })
   }
 
   const handleDisable = () => {
     clearTimeout(hoverTimerRef.current)
     hoveredElRef.current = null
     lastSpokenIdRef.current = null
+    tourIndexRef.current = -1
     stopSpeech()
     setEnabled(false)
   }
 
   const handleReplay = () => {
+    tourIndexRef.current = -1
     const welcome = buildWelcomeNarration(portfolio?.about, portfolio)
-    speak(welcome, { title: 'Welcome', id: `welcome-${Date.now()}` })
+    speak(welcome, { title: speechAvailable ? 'Welcome' : 'Guided Tour', id: `welcome-${Date.now()}` })
   }
 
   if (!enabled) {
@@ -267,8 +323,8 @@ export default function VoiceGuide({ portfolio, paused = false }) {
         type="button"
         className="voice-guide-pill"
         onClick={handleEnable}
-        aria-label="Enable Voice Guide — hear a welcome intro and spoken card summaries on hover"
-        title="Voice Guide: hover any card to hear a summary"
+        aria-label="Enable Voice Guide — hear a welcome intro and guided card summaries"
+        title="Voice Guide: hear a guided walkthrough of the portfolio"
       >
         <Headphones size={16} aria-hidden="true" className="voice-guide-pill-icon" />
         <span className="voice-guide-pill-label">Voice Guide</span>
@@ -292,11 +348,31 @@ export default function VoiceGuide({ portfolio, paused = false }) {
             <i />
           </span>
           <span className="voice-guide-title">
-            {isSpeaking ? (caption.title || 'Speaking') : 'Voice Guide ready'}
+            {isSpeaking
+              ? (caption.title || 'Speaking')
+              : (caption.title || (speechAvailable ? 'Voice Guide ready' : 'Guided captions'))}
           </span>
         </div>
 
         <div className="voice-guide-actions">
+          <button
+            type="button"
+            className="voice-guide-btn"
+            onClick={() => stepTour(-1)}
+            title="Previous highlight"
+            aria-label="Previous highlight"
+          >
+            <ChevronLeft size={14} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="voice-guide-btn"
+            onClick={() => stepTour(1)}
+            title="Next highlight"
+            aria-label="Next highlight"
+          >
+            <ChevronRight size={14} aria-hidden="true" />
+          </button>
           <button
             type="button"
             className="voice-guide-btn"
@@ -314,7 +390,7 @@ export default function VoiceGuide({ portfolio, paused = false }) {
               title="Stop speaking"
               aria-label="Stop speaking"
             >
-              <Square size={12} fill="currentColor" aria-hidden="true" />
+              <Square size={11} fill="currentColor" aria-hidden="true" />
             </button>
           )}
           <button
@@ -330,7 +406,7 @@ export default function VoiceGuide({ portfolio, paused = false }) {
       </div>
 
       <p className="voice-guide-caption">
-        {caption.text || 'Hover over any project, service, skill, or certificate card to hear a quick summary.'}
+        {caption.text || 'Tap or hover any card — or use Prev / Next — for a quick walkthrough.'}
       </p>
     </aside>
   )

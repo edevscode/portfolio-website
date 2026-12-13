@@ -153,7 +153,13 @@ export function buildWelcomeNarration(about, portfolio) {
     .trim()
   const projectCount = portfolio?.projects?.length || 0
   const projectNote = projectCount > 0 ? ` featuring ${projectCount} real projects` : ''
-  return `Welcome to ${name}'s portfolio — ${role}${projectNote}. Rest your cursor on any card to hear a quick summary, or select a section to explore.`
+  const isTouch =
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(pointer: coarse)')?.matches)
+  const guideHint = isTouch
+    ? 'Tap any card or press next to step through my work.'
+    : 'Rest your cursor on any card to hear a quick summary, or use next to step through.'
+  return `Welcome to ${name}'s portfolio — ${role}${projectNote}. ${guideHint}`
 }
 
 export function buildSectionNarration(sectionId, portfolio) {

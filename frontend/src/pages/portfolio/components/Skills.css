@@ -450,45 +450,113 @@
 
 @media (max-width: 768px) {
   .skills {
-    padding: 64px 20px;
+    padding: 48px 18px;
   }
 
   .skills-heading {
-    margin-bottom: 28px;
+    margin-bottom: 22px;
   }
 }
 
 @media (max-width: 600px) {
+  .skills {
+    padding: 40px 16px;
+  }
+
+  .skills-heading {
+    margin-bottom: 18px;
+  }
+
+  .skills-bento {
+    gap: 12px;
+  }
+
+  .bento-card {
+    padding: 15px 14px 14px;
+    gap: 12px;
+    border-radius: 13px;
+  }
+
+  .bento-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+
+  .bento-title {
+    font-size: 0.95rem;
+  }
+
+  .bento-sub {
+    font-size: 12px;
+  }
+
   .bento-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    padding-top: 12px;
+  }
+
+  .bento-tile {
+    padding: 8px 10px;
+    gap: 2px;
+    border-radius: 9px;
+  }
+
+  .bento-rows {
+    gap: 5px;
+    padding-top: 11px;
+  }
+
+  .bento-row-item {
+    padding: 7px 10px;
+    border-radius: 9px;
   }
 
   .bento-row-role {
     display: none;
   }
-}
 
-@media (max-width: 480px) {
-  .skills {
-    padding: 52px 16px;
+  .bento-chips {
+    gap: 6px;
+    padding-top: 12px;
   }
 
-  .bento-card {
-    padding: 20px 18px 18px;
-    gap: 15px;
+  .bento-chip {
+    padding: 7px 10px;
+    gap: 6px;
+    border-radius: 9px;
   }
 
-  .bento-tiles,
   .bento-infra {
-    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    padding-top: 12px;
   }
 
-  .bento-tile,
   .bento-infra-cell {
-    padding: 10px 11px;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 9px;
+  }
+
+  .bento-infra-cell .bento-brand-icon--lg {
+    width: 24px;
+    height: 24px;
+    margin-bottom: 0;
+  }
+
+  .bento-infra-cell .bento-skill-role {
+    display: none;
   }
 
   .bento-skill-name {
-    font-size: 13px;
+    font-size: 12.5px;
+  }
+
+  .bento-skill-role {
+    font-size: 10.5px;
   }
 }

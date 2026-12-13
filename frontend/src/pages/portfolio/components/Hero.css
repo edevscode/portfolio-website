@@ -283,40 +283,63 @@
 
 @media (max-width: 600px) {
   .hero-section {
-    padding: 80px 20px 64px;
+    padding: 66px 16px 36px;
   }
 
   .hero-inner {
-    gap: 36px;
+    gap: 20px;
   }
 
   .hero-photo-wrap {
-    max-width: 168px;
+    max-width: 124px;
+  }
+
+  .hero-meta-top {
+    gap: 6px;
+    margin-bottom: 6px;
   }
 
   .hero-name {
     letter-spacing: -0.025em;
   }
 
-  /* One role per line instead of a "·" left dangling at a line end */
+  .hero-name--pitch {
+    font-size: clamp(1.5rem, 6.4vw, 1.9rem);
+    line-height: 1.16;
+  }
+
   .hero-role {
-    flex-direction: column;
-    align-items: center;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 3px 7px;
+    font-size: 13px;
+    margin-top: 8px;
   }
 
   .hero-role-sep {
-    display: none;
+    display: inline;
   }
 
   .hero-ctas {
-    flex-direction: column;
-    align-items: center;
+    flex-direction: row;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 18px;
   }
 
   .hero-btn-primary,
   .hero-btn-secondary {
-    width: 100%;
-    max-width: 300px;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 11px 12px;
+    font-size: 13.5px;
+    justify-content: center;
+  }
+
+  .hero-social-row {
+    margin-top: 14px;
+    gap: 10px;
   }
 }
 
@@ -330,7 +353,13 @@
   /* Stacked: the season's caption follows the content in the flow */
   .hero-section.has-scene {
     flex-direction: column;
-    padding-bottom: clamp(150px, 34vw, 200px);
+    padding-bottom: clamp(120px, 28vw, 168px);
+  }
+}
+
+@media (max-width: 600px) {
+  .hero-section.has-scene {
+    padding-bottom: 104px;
   }
 }
 

@@ -381,13 +381,17 @@ a.contact-info-row:not(.contact-info-row--email):hover {
 
 /* Responsive */
 @media (max-width: 768px) {
-  .contact-section { padding: 72px 0 88px; }
-  .contact-body { grid-template-columns: 1fr; gap: 32px; }
-  .contact-form-wrap { padding: 28px 22px; }
+  .contact-section { padding: 48px 0 56px; }
+  .contact-heading { margin-bottom: 24px; }
+  .contact-body { grid-template-columns: 1fr; gap: 22px; }
+  .contact-form-wrap { padding: 20px 18px; }
 }
 
 @media (max-width: 520px) {
-  .contact-section { padding: 56px 0 72px; }
+  .contact-section { padding: 40px 0 48px; }
+  .contact-inner { padding: 0 16px; }
+  .contact-subtitle { font-size: 14px; }
+  .contact-form-wrap { padding: 18px 16px; border-radius: 14px; }
   .contact-form-row { grid-template-columns: 1fr; }
   .contact-field input,
   .contact-field select,

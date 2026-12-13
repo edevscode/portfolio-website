@@ -198,46 +198,51 @@
 /* ── Responsive ── */
 @media (max-width: 640px) {
   .exp-section {
-    padding: 64px 20px;
+    padding: 40px 16px;
   }
 
   .exp-header {
-    margin-bottom: 40px;
+    margin-bottom: 22px;
   }
 
   .exp-item {
-    grid-template-columns: 22px 1fr;
-    gap: 0 14px;
+    grid-template-columns: 18px 1fr;
+    gap: 0 12px;
   }
 
   .exp-dot {
-    width: 18px;
-    height: 18px;
-    margin-top: 14px;
+    width: 16px;
+    height: 16px;
+    margin-top: 12px;
   }
 
   .exp-dot-inner {
-    width: 6px;
-    height: 6px;
+    width: 5px;
+    height: 5px;
   }
 
   .exp-card {
-    padding: 16px 18px 18px;
-    margin-bottom: 18px;
+    padding: 14px 15px 15px;
+    margin-bottom: 12px;
     border-radius: 12px;
   }
 
   .exp-role {
-    font-size: 1rem;
+    font-size: 0.98rem;
   }
 
   .exp-card-head {
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
   }
 
   .exp-card-aside {
     align-items: flex-start;
+  }
+
+  .exp-desc {
+    font-size: 13.5px;
+    line-height: 1.58;
   }
 }
 
