@@ -40,7 +40,7 @@ export const DEFAULT_SERVICES = [
     title: 'Custom Software Systems',
     description:
       'Web, mobile, and desktop systems built to replace slow manual processes — from admin dashboards and ordering or inventory tools to multi-role portals.',
-    tools: ['Python', 'React', 'React Native', 'Supabase'],
+    tools: ['Django', 'FastAPI', 'React & RN', 'MySQL & Supabase'],
     example_project_slug: '3022-caf-go',
     is_visible: true,
     order: 1,
@@ -50,8 +50,8 @@ export const DEFAULT_SERVICES = [
     icon: 'workflow',
     title: 'Python & Workflow Automation',
     description:
-      'Scripts, browser automations, and webhook workflows that cut out repetitive copy-pasting and keep forms, sheets, and task tools synced.',
-    tools: ['Python', 'Playwright', 'n8n', 'APIs & Webhooks'],
+      'Python scripts, Playwright web scraping, and webhook integrations that automate repetitive browser work and keep data flowing cleanly.',
+    tools: ['Python', 'Playwright', 'FastAPI', 'Webhooks & APIs'],
     example_project_slug: 'email-extractor-from-google-search',
     is_visible: true,
     order: 2,
@@ -61,8 +61,8 @@ export const DEFAULT_SERVICES = [
     icon: 'shield',
     title: 'QA & System Evaluation',
     description:
-      'Hands-on functional testing, UI and edge-case reviews, and automated checks to catch bugs and usability gaps before a system goes live.',
-    tools: ['Playwright', 'Selenium', 'Test Cases', 'Bug Reports'],
+      'Hands-on manual and functional testing across web and mobile apps — checking UI flows, form validations, and edge cases with clear bug reports before launch.',
+    tools: ['Manual QA', 'Functional Testing', 'Edge-Case Reviews', 'Bug Reports'],
     example_project_slug: null,
     is_visible: true,
     order: 3,

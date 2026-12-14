@@ -161,7 +161,7 @@ export default function Skills({ skills }) {
                 </div>
 
                 {group.layout === 'tiles' && (
-                  <ul className="bento-tiles">
+                  <ul className={`bento-tiles${group.skills.length <= 4 ? ' bento-tiles--compact' : ''}`}>
                     {group.skills.map((skill) => {
                       const meta = resolveSkillMeta(skill.name)
                       return (
@@ -199,15 +199,19 @@ export default function Skills({ skills }) {
                 )}
 
                 {group.layout === 'chips' && (
-                  <ul className="bento-chips">
+                  <ul className={`bento-chips${group.skills.length <= 3 ? ' bento-chips--cards' : ''}`}>
                     {group.skills.map((skill) => {
                       const meta = resolveSkillMeta(skill.name)
+                      const isCardMode = group.skills.length <= 3
                       return (
-                        <li key={skill.id} className="bento-chip">
-                          <span className="bento-brand-icon">
-                            <SkillBrandIcon meta={meta} size={15} />
-                          </span>
-                          <span className="bento-skill-name">{skill.name}</span>
+                        <li key={skill.id} className={isCardMode ? 'bento-chip bento-chip--card' : 'bento-chip'}>
+                          <div className="bento-tile-top">
+                            <span className="bento-brand-icon">
+                              <SkillBrandIcon meta={meta} size={15} />
+                            </span>
+                            <span className="bento-skill-name">{skill.name}</span>
+                          </div>
+                          {isCardMode && meta.role && <span className="bento-skill-role">{meta.role}</span>}
                         </li>
                       )
                     })}
