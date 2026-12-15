@@ -387,8 +387,8 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 5px;
-  padding: 12px 13px;
+  gap: 4px;
+  padding: 12px 12px 11px;
   border-radius: 11px;
 }
 
@@ -558,8 +558,21 @@
   }
 
   .bento-chip--card {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
     padding: 8px 10px;
-    gap: 2px;
+    border-radius: 9px;
+  }
+
+  .bento-chip--card .bento-brand-icon--lg {
+    width: 24px;
+    height: 24px;
+    margin-bottom: 0;
+  }
+
+  .bento-chip--card .bento-skill-role {
+    display: none;
   }
 
   .bento-infra {

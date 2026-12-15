@@ -762,6 +762,12 @@ export default function ProjectDetailsViewer() {
                       ? cloudinaryVideoPoster(slide.src, { width: 240 })
                       : cloudinaryImage(slide.src, { width: 240, height: 160, crop: 'fill' })
 
+                    const videoThumbLabel = slide.type === 'video'
+                      ? (slide.caption
+                        ? slide.caption.replace(/\s+(?:system\s+)?demo(?:nstration)?$/i, '').trim() || 'Demo'
+                        : 'Demo')
+                      : ''
+
                     return (
                       <button
                         key={`${slide.type}-${slide.src}-${idx}`}
@@ -793,8 +799,8 @@ export default function ProjectDetailsViewer() {
                         )}
                         {slide.type === 'video' && (
                           <span className="pd-thumb-play" aria-hidden="true">
-                            <Play size={11} fill="currentColor" />
-                            <span>Demo</span>
+                            <Play size={10} fill="currentColor" />
+                            <span className="pd-thumb-play-label">{videoThumbLabel}</span>
                           </span>
                         )}
                       </button>

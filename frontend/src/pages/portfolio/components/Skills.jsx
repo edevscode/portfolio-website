@@ -203,15 +203,20 @@ export default function Skills({ skills }) {
                     {group.skills.map((skill) => {
                       const meta = resolveSkillMeta(skill.name)
                       const isCardMode = group.skills.length <= 3
-                      return (
-                        <li key={skill.id} className={isCardMode ? 'bento-chip bento-chip--card' : 'bento-chip'}>
-                          <div className="bento-tile-top">
-                            <span className="bento-brand-icon">
-                              <SkillBrandIcon meta={meta} size={15} />
-                            </span>
-                            <span className="bento-skill-name">{skill.name}</span>
-                          </div>
-                          {isCardMode && meta.role && <span className="bento-skill-role">{meta.role}</span>}
+                      return isCardMode ? (
+                        <li key={skill.id} className="bento-chip bento-chip--card">
+                          <span className="bento-brand-icon bento-brand-icon--lg">
+                            <SkillBrandIcon meta={meta} size={17} />
+                          </span>
+                          <span className="bento-skill-name">{skill.name}</span>
+                          {meta.role && <span className="bento-skill-role">{meta.role}</span>}
+                        </li>
+                      ) : (
+                        <li key={skill.id} className="bento-chip">
+                          <span className="bento-brand-icon">
+                            <SkillBrandIcon meta={meta} size={15} />
+                          </span>
+                          <span className="bento-skill-name">{skill.name}</span>
                         </li>
                       )
                     })}

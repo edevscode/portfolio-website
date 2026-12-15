@@ -276,6 +276,7 @@ export default function Contact({ about, socialLinks, services = [] }) {
                       value={formData.name}
                       onChange={handleChange}
                       placeholder="Your name"
+                      autoComplete="name"
                       maxLength={200}
                       required
                     />
@@ -289,6 +290,7 @@ export default function Contact({ about, socialLinks, services = [] }) {
                       value={formData.email}
                       onChange={handleChange}
                       placeholder="your@email.com"
+                      autoComplete="email"
                       maxLength={254}
                       required
                     />

@@ -570,6 +570,7 @@
 
 .pd-thumb--video {
   background: #0b1120;
+  width: 124px;
 }
 
 .pd-thumb-img {
@@ -589,17 +590,30 @@
 
 .pd-thumb-play {
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  background: rgba(15, 23, 42, 0.52);
+  padding: 16px 6px 5px;
+  background: linear-gradient(to top, rgba(15, 23, 42, 0.9) 48%, transparent);
   color: #ffffff;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.02em;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  letter-spacing: 0.015em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+}
+
+.pd-thumb-play svg {
+  flex-shrink: 0;
+}
+
+.pd-thumb-play-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ── Right: Sticky Decision Panel ("Buy Box") ────────────────────────────── */
@@ -1042,6 +1056,10 @@
   .pd-thumb {
     width: 78px;
     height: 52px;
+  }
+
+  .pd-thumb--video {
+    width: 108px;
   }
 
   .project-details-description {

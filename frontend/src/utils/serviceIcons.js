@@ -63,7 +63,7 @@ export const DEFAULT_SERVICES = [
     description:
       'Hands-on manual and functional testing across web and mobile apps — checking UI flows, form validations, and edge cases with clear bug reports before launch.',
     tools: ['Manual QA', 'Functional Testing', 'Edge-Case Reviews', 'Bug Reports'],
-    example_project_slug: null,
+    example_project_slug: 'trackqa',
     is_visible: true,
     order: 3,
   },

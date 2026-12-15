@@ -263,7 +263,7 @@ export default function Projects({ projects }) {
     ((featuredSubset.length >= 1 && featuredSubset.length < filtered.length) || filtered.length === 1)
 
   const spotlightProjects = useSpotlight
-    ? (featuredSubset.length > 0 ? featuredSubset.slice(0, 2) : filtered.slice(0, 1))
+    ? (featuredSubset.length > 0 ? featuredSubset.slice(0, 3) : filtered.slice(0, 1))
     : []
   const spotlightIds = new Set(spotlightProjects.map((p) => p.id))
   const gridProjects = filtered.filter((p) => !spotlightIds.has(p.id))
