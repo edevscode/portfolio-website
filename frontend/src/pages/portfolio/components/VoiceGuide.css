@@ -1,70 +1,317 @@
-/* ── Opt-In Voice Guide Pill (bottom-right, mirrors SeasonalEffectsToggle on bottom-left) ── */
-.voice-guide-pill {
+/* ── Draggable Hardware Pocket-Bot Voice Guide ─────────────────────────────── */
+
+.voice-bot-root {
   position: fixed;
-  right: 20px;
-  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  top: 0;
+  left: 0;
   z-index: 80;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 14px;
+  --eye-x: 0px;
+  --eye-y: 0px;
+  --drag-tilt: 0deg;
+  will-change: transform;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.voice-bot-trigger {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: filter 0.2s ease;
+}
+
+.voice-bot-trigger:hover {
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.22));
+}
+
+.voice-bot-trigger:focus-visible {
+  outline: 2px solid var(--theme-accent-on-surface, var(--accent-color));
+  outline-offset: 4px;
+  border-radius: 16px;
+}
+
+.voice-bot-root.is-dragging .voice-bot-trigger {
+  cursor: grabbing;
+  filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.32));
+}
+
+/* Hover-only micro label when sleeping — clean, zero visual clutter */
+.voice-bot-tag {
+  position: absolute;
+  top: 50%;
+  padding: 4px 9px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--theme-surface, #ffffff) 92%, transparent);
+  background: color-mix(in srgb, var(--theme-surface, #ffffff) 94%, transparent);
   color: var(--theme-heading-on-surface, var(--theme-text));
   border: 1px solid var(--theme-surface-border, var(--theme-border));
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 650;
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
-.voice-guide-pill:hover {
-  transform: translateY(-2px);
-  border-color: var(--theme-accent-on-surface, var(--accent-color));
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.16);
+.voice-bot-trigger.is-right .voice-bot-tag {
+  right: calc(100% + 6px);
+  transform: translate(4px, -50%);
 }
 
-.voice-guide-pill:focus-visible {
-  outline: 2px solid var(--theme-accent-on-surface, var(--accent-color));
-  outline-offset: 3px;
+.voice-bot-trigger.is-left .voice-bot-tag {
+  left: calc(100% + 6px);
+  transform: translate(-4px, -50%);
 }
 
-.voice-guide-pill-icon {
-  color: var(--theme-accent-on-surface, var(--accent-color));
-  flex-shrink: 0;
+.voice-bot-trigger:hover .voice-bot-tag,
+.voice-bot-trigger:focus-visible .voice-bot-tag {
+  opacity: 1;
+  transform: translate(0, -50%);
 }
 
-/* ── Active Voice Guide Dock ── */
-.voice-guide-dock {
-  position: fixed;
-  right: 20px;
-  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-  z-index: 80;
-  width: min(356px, calc(100vw - 84px));
-  padding: 11px 13px 12px;
+.voice-bot-root.is-dragging .voice-bot-tag {
+  opacity: 0;
+}
+
+/* ── Handcrafted SVG Pocket-Bot Parts ─────────────────────────────────────── */
+
+.voice-bot-svg {
+  width: 58px;
+  height: 64px;
+  overflow: visible;
+  display: block;
+}
+
+.vb-shadow {
+  fill: rgba(0, 0, 0, 0.22);
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.vb-rig {
+  transform-box: fill-box;
+  transform-origin: 50% 55%;
+  transform: rotate(var(--drag-tilt));
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.voice-bot-root.is-standby:not(.is-dragging) .vb-rig {
+  animation: vb-float 4.4s ease-in-out infinite;
+}
+
+.voice-bot-root.is-awake:not(.is-dragging) .vb-rig {
+  animation: vb-float 3.2s ease-in-out infinite;
+}
+
+.voice-bot-root.is-dragging .vb-rig {
+  transform: translateY(-4px) scale(1.06) rotate(var(--drag-tilt));
+  animation: none;
+}
+
+.voice-bot-root.is-dragging .vb-shadow {
+  opacity: 0.12;
+  transform: scale(1.22, 0.8);
+}
+
+@keyframes vb-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.4px); }
+}
+
+.vb-foot {
+  fill: color-mix(in srgb, var(--theme-heading-on-surface, #1e293b) 72%, var(--theme-surface, #ffffff));
+  transition: transform 0.18s ease;
+}
+
+.voice-bot-root.is-dragging .vb-foot--l {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  transform: translate(1.5px, -2.5px) rotate(-10deg);
+}
+
+.voice-bot-root.is-dragging .vb-foot--r {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  transform: translate(-1.5px, -2.5px) rotate(10deg);
+}
+
+.vb-mast {
+  stroke: color-mix(in srgb, var(--theme-heading-on-surface, #1e293b) 60%, var(--theme-surface, #ffffff));
+}
+
+.vb-led {
+  fill: var(--theme-surface-muted, #94a3b8);
+  transition: fill 0.25s ease;
+}
+
+.vb-led-glow {
+  fill: var(--accent-color, #3b82f6);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.voice-bot-root.is-awake .vb-led {
+  fill: var(--accent-color, #3b82f6);
+}
+
+.voice-bot-root.is-awake .vb-led-glow {
+  opacity: 0.28;
+}
+
+.voice-bot-root.is-speaking .vb-led-glow {
+  opacity: 0.55;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: vb-led-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes vb-led-pulse {
+  0%, 100% { transform: scale(0.85); opacity: 0.28; }
+  50% { transform: scale(1.35); opacity: 0.65; }
+}
+
+.vb-lug {
+  fill: color-mix(in srgb, var(--theme-heading-on-surface, #1e293b) 24%, var(--theme-surface, #f8fafc));
+  stroke: color-mix(in srgb, var(--theme-heading-on-surface, #1e293b) 34%, transparent);
+  stroke-width: 1;
+}
+
+.vb-lug--dial {
+  fill: color-mix(in srgb, var(--accent-color, #3b82f6) 28%, var(--theme-surface, #f8fafc));
+}
+
+.vb-dial-notch {
+  stroke: color-mix(in srgb, var(--theme-heading-on-surface, #0f172a) 55%, transparent);
+}
+
+/* Matte industrial hardware shell adapts cleanly to light & dark seasonal themes */
+.vb-shell {
+  fill: var(--theme-surface, #f8fafc);
+  stroke: color-mix(in srgb, var(--theme-heading-on-surface, #0f172a) 26%, var(--theme-surface-border, rgba(0, 0, 0, 0.2)));
+  stroke-width: 1.75;
+  transition: stroke 0.22s ease;
+}
+
+.voice-bot-root.is-awake .vb-shell,
+.voice-bot-trigger:hover .vb-shell {
+  stroke: color-mix(in srgb, var(--accent-color, #3b82f6) 62%, var(--theme-heading-on-surface, #0f172a));
+}
+
+.vb-bevel {
+  stroke: rgba(255, 255, 255, 0.52);
+}
+
+/* Dark recessed OLED display screen */
+.vb-visor {
+  fill: #0d141b;
+  stroke: rgba(255, 255, 255, 0.14);
+  stroke-width: 1.1;
+}
+
+.vb-sheen {
+  fill: rgba(255, 255, 255, 0.08);
+}
+
+.vb-face {
+  transform: translate(var(--eye-x), var(--eye-y));
+  transition: transform 0.08s linear;
+}
+
+.vb-eye--sleep {
+  fill: rgba(226, 232, 240, 0.45);
+}
+
+.vb-eye--active {
+  fill: #7dd3fc;
+  filter: drop-shadow(0 0 3px rgba(125, 211, 252, 0.7));
+}
+
+.vb-eye--blink {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: vb-blink 4.8s ease-in-out infinite;
+}
+
+@keyframes vb-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95.5% { transform: scaleY(0.12); }
+}
+
+.vb-eye-arc {
+  stroke: #7dd3fc;
+  fill: none;
+  filter: drop-shadow(0 0 3px rgba(125, 211, 252, 0.75));
+}
+
+.vb-mouth-idle {
+  stroke: rgba(125, 211, 252, 0.55);
+}
+
+.vb-mouth-arc {
+  stroke: #7dd3fc;
+  fill: none;
+}
+
+/* Micro 5-bar OLED voice equalizer */
+.vb-eq-bar {
+  fill: #6ee7b7;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: vb-eq 0.65s ease-in-out infinite;
+}
+
+.vb-eq-bar--1 { animation-delay: 0s; }
+.vb-eq-bar--2 { animation-delay: 0.11s; }
+.vb-eq-bar--3 { animation-delay: 0.22s; }
+.vb-eq-bar--4 { animation-delay: 0.15s; }
+.vb-eq-bar--5 { animation-delay: 0.05s; }
+
+@keyframes vb-eq {
+  0%, 100% { transform: scaleY(0.38); opacity: 0.75; }
+  50% { transform: scaleY(1.15); opacity: 1; }
+}
+
+.vb-grille {
+  fill: color-mix(in srgb, var(--theme-heading-on-surface, #0f172a) 30%, transparent);
+}
+
+/* ── Floating Auto-Flipping Speech Bubble ─────────────────────────────────── */
+
+.voice-bot-bubble {
+  position: absolute;
+  padding: 11px 13px 10px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--theme-surface, #ffffff) 95%, transparent);
+  background: color-mix(in srgb, var(--theme-surface, #ffffff) 96%, transparent);
   color: var(--theme-surface-text, var(--theme-text));
   border: 1px solid var(--theme-surface-border, var(--theme-border));
-  box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 16px 38px -10px rgba(0, 0, 0, 0.24);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  animation: vg-slide-up 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: vg-pop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.voice-guide-dock.is-speaking {
+.voice-bot-bubble.is-speaking {
   border-color: color-mix(in srgb, var(--accent-color) 52%, var(--theme-surface-border));
 }
 
-@keyframes vg-slide-up {
+@keyframes vg-pop {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px) scale(0.97);
   }
   to {
     opacity: 1;
@@ -76,18 +323,18 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   margin-bottom: 6px;
 }
 
 .voice-guide-status {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
 }
 
-/* 3-bar speaking waveform */
+/* 3-bar speaking waveform inside header */
 .voice-guide-waves {
   display: inline-flex;
   align-items: center;
@@ -106,16 +353,16 @@
   transition: opacity 0.2s ease, height 0.2s ease;
 }
 
-.voice-guide-dock.is-speaking .voice-guide-waves i {
+.voice-bot-bubble.is-speaking .voice-guide-waves i {
   opacity: 1;
   animation: vg-wave 0.9s ease-in-out infinite;
 }
 
-.voice-guide-dock.is-speaking .voice-guide-waves i:nth-child(2) {
+.voice-bot-bubble.is-speaking .voice-guide-waves i:nth-child(2) {
   animation-delay: 0.16s;
 }
 
-.voice-guide-dock.is-speaking .voice-guide-waves i:nth-child(3) {
+.voice-bot-bubble.is-speaking .voice-guide-waves i:nth-child(3) {
   animation-delay: 0.32s;
 }
 
@@ -177,9 +424,49 @@
   line-height: 1.48;
   color: var(--theme-surface-text, var(--theme-text));
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.voice-bot-bubble-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--theme-surface-border, var(--theme-border));
+}
+
+.voice-bot-drag-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--theme-surface-muted, var(--theme-text-muted));
+  opacity: 0.85;
+}
+
+.voice-bot-min-btn {
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--theme-surface-border, var(--theme-border));
+  background: transparent;
+  color: var(--theme-surface-muted, var(--theme-text-muted));
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+.voice-bot-min-btn:hover {
+  color: var(--theme-heading-on-surface, var(--theme-text));
+  border-color: var(--theme-border-strong);
 }
 
 /* Subtle highlight ring on the card currently being narrated */
@@ -188,31 +475,33 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .voice-guide-dock {
-    animation: none;
+  .vb-rig,
+  .vb-led-glow,
+  .vb-eye--blink,
+  .vb-eq-bar,
+  .voice-bot-bubble,
+  .voice-bot-bubble.is-speaking .voice-guide-waves i {
+    animation: none !important;
   }
 
-  .voice-guide-dock.is-speaking .voice-guide-waves i {
-    animation: none;
+  .voice-bot-bubble.is-speaking .voice-guide-waves i {
     height: 9px;
   }
 }
 
 @media (max-width: 600px) {
-  .voice-guide-pill {
-    right: 14px;
-    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-    height: 38px;
-    padding: 0 12px;
-    font-size: 12.5px;
+  .voice-bot-trigger,
+  .voice-bot-svg {
+    width: 52px;
+    height: 58px;
   }
 
-  .voice-guide-dock {
-    right: 14px;
-    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-    width: calc(100vw - 74px);
-    max-width: 340px;
-    padding: 9px 11px 10px;
+  .voice-bot-tag {
+    display: none;
+  }
+
+  .voice-bot-bubble {
+    padding: 9px 11px 8px;
   }
 
   .voice-guide-btn {
@@ -227,8 +516,7 @@
 }
 
 @media print {
-  .voice-guide-pill,
-  .voice-guide-dock {
+  .voice-bot-root {
     display: none !important;
   }
 }

@@ -63,6 +63,9 @@ export function prepareSpeechText(raw, maxLen = 280) {
 
   // Pronounce common engineering terms cleanly
   text = text
+    .replace(/\bCSMS\b/g, 'C S M S')
+    .replace(/\bTrackQA\b/g, 'Track Q A')
+    .replace(/\bMCP\b/g, 'M C P')
     .replace(/\bFastAPI\b/g, 'Fast A P I')
     .replace(/\bREST APIs?\b/g, (m) => (m.endsWith('s') ? 'REST A P Is' : 'REST A P I'))
     .replace(/\bAPIs?\b/g, (m) => (m.endsWith('s') ? 'A P Is' : 'A P I'))
@@ -180,7 +183,7 @@ export function buildSectionNarration(sectionId, portfolio) {
     case 'about':
       return `About ${name} — background, key metrics, and how his operational work shapes his engineering.`
     case 'skills':
-      return `Skills and technologies — ${skillsCount || 'core'} tools organized across backend, automation and Q A, web and mobile, and data infrastructure.`
+      return `Skills and technologies — ${skillsCount || 'core'} tools organized across core backend, automation and Q A, web and mobile, and data tooling.`
     case 'certificates':
       return `Certificates and credentials — ${certsCount || 'verified'} technical certifications. Hover any credential or click to view it.`
     case 'contact':
