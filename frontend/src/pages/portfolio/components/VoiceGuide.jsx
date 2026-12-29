@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, GripHorizontal, RotateCcw, Square, VolumeX, 
 import {
   buildSectionNarration,
   buildWelcomeNarration,
+  isLikelyFemaleVoice,
   isSpeechSupported,
   pickBestVoice,
   prepareSpeechText,
@@ -469,13 +470,12 @@ export default function VoiceGuide({ portfolio, paused = false }) {
         const utterance = new window.SpeechSynthesisUtterance(chunks[chunkIdx])
         // Strong ref prevents Chrome/Edge garbage-collecting active utterances mid-sentence
         utteranceRef.current = utterance
-        if (!voiceRef.current) {
-          voiceRef.current = pickBestVoice(window.speechSynthesis.getVoices())
-        }
+        const bestVoice = pickBestVoice(window.speechSynthesis.getVoices())
+        if (bestVoice) voiceRef.current = bestVoice
         if (voiceRef.current) utterance.voice = voiceRef.current
         utterance.lang = voiceRef.current?.lang || 'en-US'
         utterance.rate = 1.0
-        utterance.pitch = 1.0
+        utterance.pitch = isLikelyFemaleVoice(voiceRef.current) ? 0.82 : 0.96
 
         utterance.onstart = () => {
           if (currentSeq === seqRef.current) setSpeaking(true)

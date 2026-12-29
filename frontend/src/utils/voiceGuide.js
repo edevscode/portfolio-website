@@ -14,8 +14,23 @@ export function isSpeechSupported() {
   )
 }
 
+const MALE_VOICE_RE =
+  /\b(male|andrew|brian|christopher|guy|ryan|eric|steffan|davis|tony|jason|roger|brandon|jacob|liam|william|connor|james|mitchell|sam|luke|wayne|david|mark|george|richard|sean|ravi|daniel|alex|aaron|arthur|oliver|nathan|tom|evan|gordon|lee|martin|rishi|fred|malcolm|jamie|eddy|reed|rocko)\b|(?:^|[-_])(?:iol|iom|tpd|gbb|gbd|rjs|aub|aud)(?:$|[-_])/i
+
+const FEMALE_VOICE_RE =
+  /\b(female|aria|ava|emma|jenny|michelle|ana|ashley|cora|elizabeth|monica|nancy|sara|sonia|libby|maisie|natasha|clara|neerja|molly|rosa|luna|yan|leah|emily|zira|hazel|susan|catherine|linda|heera|eva|samantha|victoria|karen|serena|moira|tessa|kate|fiona|martha|nicky|allison|zoe|veena|stephanie|flo|sandy|shelley)\b|(?:^|[-_])(?:sfg|tpf|iob|iog|gba|gbc|fis|aua|auc)(?:$|[-_])/i
+
+export function isLikelyFemaleVoice(voice) {
+  const name = String(voice?.name || '')
+  if (!name) return false
+  if (MALE_VOICE_RE.test(name)) return false
+  if (FEMALE_VOICE_RE.test(name)) return true
+  // Chrome's default "Google US English" (without a Male suffix) is female
+  return /^google us english$/i.test(name.trim())
+}
+
 /**
- * Picks the most natural-sounding English voice available in the visitor's browser.
+ * Picks the most natural-sounding MALE English voice available in the visitor's browser.
  */
 export function pickBestVoice(voices = []) {
   if (!Array.isArray(voices) || voices.length === 0) return null
@@ -27,16 +42,30 @@ export function pickBestVoice(voices = []) {
     const name = String(v?.name || '')
     const lang = String(v?.lang || '')
     let pts = 0
+
+    // Strong male preference; firmly demote female voices so male voices always win
+    if (MALE_VOICE_RE.test(name) && !/\bfemale\b/i.test(name)) {
+      pts += 300
+    } else if (isLikelyFemaleVoice(v)) {
+      pts -= 300
+    }
+
+    // Natural / neural voice quality ranking
     if (/natural/i.test(name)) pts += 120
     if (/online/i.test(name) && /microsoft/i.test(name)) pts += 90
-    if (/aria|jenny|guy|andrew|emma|ryan|ava|samantha|serena|daniel|karen/i.test(name)) pts += 55
-    if (/google us english|google uk english/i.test(name)) pts += 80
-    if (/google/i.test(name)) pts += 40
-    if (/enhanced|premium/i.test(name)) pts += 35
+    if (/google uk english male/i.test(name)) pts += 95
+    else if (/google/i.test(name)) pts += 55
+    if (/network/i.test(name)) pts += 45
+    if (/enhanced|premium/i.test(name)) pts += 40
+    if (/\b(andrew|brian|guy|ryan|christopher|daniel|alex)\b/i.test(name)) pts += 24
+    if (/\bmark\b/i.test(name)) pts += 14
+
+    // Locale preference
     if (/^en[-_]US$/i.test(lang)) pts += 18
     else if (/^en[-_]GB$/i.test(lang) || /^en[-_]PH$/i.test(lang)) pts += 14
-    if (v?.default) pts += 6
-    if (/espeak|compact/i.test(name)) pts -= 40
+    else if (/^en[-_](AU|CA)$/i.test(lang)) pts += 10
+
+    if (/espeak|compact/i.test(name)) pts -= 50
     return pts
   }
 
