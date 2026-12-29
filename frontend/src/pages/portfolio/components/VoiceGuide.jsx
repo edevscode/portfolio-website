@@ -3,12 +3,13 @@ import { ChevronLeft, ChevronRight, GripHorizontal, RotateCcw, Square, VolumeX, 
 import {
   buildSectionNarration,
   buildWelcomeNarration,
-  isLikelyFemaleVoice,
+  getRobotSpeechTuning,
   isSpeechSupported,
   pickBestVoice,
   prepareSpeechText,
   splitSpeechChunks,
 } from '../../../utils/voiceGuide'
+import { playBotSound } from '../../../utils/botSound'
 import './VoiceGuide.css'
 
 const HOVER_INTENT_MS = 480
@@ -251,6 +252,7 @@ export default function VoiceGuide({ portfolio, paused = false }) {
     lastSignX: 0,
     reversals: 0,
     bonked: false,
+    fastPlayed: false,
   })
   const suppressClickRef = useRef(false)
 
@@ -414,7 +416,7 @@ export default function VoiceGuide({ portfolio, paused = false }) {
   }, [cancelExternalSpeech])
 
   const speak = useCallback(
-    (rawText, { title = 'Voice Guide', id = null, targetEl = null } = {}) => {
+    (rawText, { title = 'Voice Guide', id = null, targetEl = null, cue = 'talk' } = {}) => {
       if (!rawText) return
       const spoken = prepareSpeechText(rawText)
       const chunks = splitSpeechChunks(spoken)
@@ -441,6 +443,7 @@ export default function VoiceGuide({ portfolio, paused = false }) {
       }
 
       speakingIdRef.current = id
+      if (cue) playBotSound(cue)
 
       try {
         window.speechSynthesis.cancel()
@@ -474,8 +477,9 @@ export default function VoiceGuide({ portfolio, paused = false }) {
         if (bestVoice) voiceRef.current = bestVoice
         if (voiceRef.current) utterance.voice = voiceRef.current
         utterance.lang = voiceRef.current?.lang || 'en-US'
-        utterance.rate = 1.0
-        utterance.pitch = isLikelyFemaleVoice(voiceRef.current) ? 0.82 : 0.96
+        const { pitch, rate } = getRobotSpeechTuning(voiceRef.current)
+        utterance.rate = rate
+        utterance.pitch = pitch
 
         utterance.onstart = () => {
           if (currentSeq === seqRef.current) setSpeaking(true)
@@ -501,8 +505,8 @@ export default function VoiceGuide({ portfolio, paused = false }) {
         }
       }
 
-      // Brief delay after cancel avoids dropped utterances in Chromium/Edge
-      speakDelayRef.current = setTimeout(() => speakChunkAt(0), 40)
+      // Brief delay lets the cute bot chirp finish & avoids dropped utterances in Chromium
+      speakDelayRef.current = setTimeout(() => speakChunkAt(0), cue === 'wake' ? 165 : 75)
     },
     [clearActiveHighlight]
   )
@@ -654,7 +658,7 @@ export default function VoiceGuide({ portfolio, paused = false }) {
     setEnabled(true)
     setPanelOpen(true)
     const welcome = buildWelcomeNarration(portfolio?.about, portfolio)
-    speak(welcome, { title: speechAvailable ? 'Welcome' : 'Guided Tour', id: 'welcome-intro' })
+    speak(welcome, { title: speechAvailable ? 'Welcome' : 'Guided Tour', id: 'welcome-intro', cue: 'wake' })
   }
 
   const handleDisable = () => {
@@ -663,6 +667,7 @@ export default function VoiceGuide({ portfolio, paused = false }) {
     lastSpokenIdRef.current = null
     tourIndexRef.current = -1
     stopSpeech()
+    playBotSound('sleep')
     setPanelOpen(false)
     setEnabled(false)
     setMood(null)
@@ -671,7 +676,7 @@ export default function VoiceGuide({ portfolio, paused = false }) {
   const handleReplay = () => {
     tourIndexRef.current = -1
     const welcome = buildWelcomeNarration(portfolio?.about, portfolio)
-    speak(welcome, { title: speechAvailable ? 'Welcome' : 'Guided Tour', id: `welcome-${Date.now()}` })
+    speak(welcome, { title: speechAvailable ? 'Welcome' : 'Guided Tour', id: `welcome-${Date.now()}`, cue: 'wake' })
   }
 
   // Smooth free-roaming drag handler with edge-bonk, fast-drag, & shake-dizzy expressions
@@ -691,6 +696,7 @@ export default function VoiceGuide({ portfolio, paused = false }) {
       lastSignX: 0,
       reversals: 0,
       bonked: false,
+      fastPlayed: false,
     }
   }
 
@@ -719,6 +725,10 @@ export default function VoiceGuide({ portfolio, paused = false }) {
     const speed = Math.hypot(vx, vy)
     if (speed > 20) {
       if (!fastDragging) setFastDragging(true)
+      if (!d.fastPlayed) {
+        d.fastPlayed = true
+        playBotSound('fast')
+      }
     } else if (speed < 9 && fastDragging) {
       setFastDragging(false)
     }
@@ -740,6 +750,7 @@ export default function VoiceGuide({ portfolio, paused = false }) {
       lineCounterRef.current += 1
       // Sync React pos on wall-bonk so the bonk bubble flips cleanly inside the viewport
       setPos({ x: clamped.x, y: clamped.y })
+      playBotSound('bonk')
       triggerReaction('bonk', pickLine(BONK_LINES, lineCounterRef.current), 1150)
     }
 
@@ -789,8 +800,10 @@ export default function VoiceGuide({ portfolio, paused = false }) {
       lineCounterRef.current += 1
       const recentlyBonked = performance.now() - lastBonkAtRef.current < 1300
       if (d.reversals >= 3) {
+        playBotSound('dizzy')
         triggerReaction('dizzy', pickLine(DIZZY_LINES, lineCounterRef.current), 1850)
       } else if (!recentlyBonked) {
+        playBotSound('happy')
         triggerReaction(
           'happy',
           wasFast ? pickLine(FAST_LINES, lineCounterRef.current) : pickLine(SETTLE_LINES, lineCounterRef.current),

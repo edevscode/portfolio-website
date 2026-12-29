@@ -30,7 +30,13 @@ export function isLikelyFemaleVoice(voice) {
 }
 
 /**
- * Picks the most natural-sounding MALE English voice available in the visitor's browser.
+ * Picks the best pitch-capable MALE English voice so the Pocket-Bot can speak
+ * in a genuinely cute raised miniature-robot register (not a deep news anchor
+ * and not a human female voice).
+ *
+ * Local OS voices (`localService === true`) reliably obey `utterance.pitch`
+ * across Chromium/Edge/Safari, whereas cloud voices (e.g. Google UK English Male)
+ * often ignore custom pitch and stay locked at 1.0.
  */
 export function pickBestVoice(voices = []) {
   if (!Array.isArray(voices) || voices.length === 0) return null
@@ -41,24 +47,31 @@ export function pickBestVoice(voices = []) {
   const score = (v) => {
     const name = String(v?.name || '')
     const lang = String(v?.lang || '')
+    const isLocal = Boolean(v?.localService)
     let pts = 0
 
-    // Strong male preference; firmly demote female voices so male voices always win
+    // Strong male preference; firmly demote female voices so male base always wins
     if (MALE_VOICE_RE.test(name) && !/\bfemale\b/i.test(name)) {
-      pts += 300
+      pts += 320
     } else if (isLikelyFemaleVoice(v)) {
-      pts -= 300
+      pts -= 340
     }
 
-    // Natural / neural voice quality ranking
-    if (/natural/i.test(name)) pts += 120
-    if (/online/i.test(name) && /microsoft/i.test(name)) pts += 90
-    if (/google uk english male/i.test(name)) pts += 95
-    else if (/google/i.test(name)) pts += 55
-    if (/network/i.test(name)) pts += 45
-    if (/enhanced|premium/i.test(name)) pts += 40
-    if (/\b(andrew|brian|guy|ryan|christopher|daniel|alex)\b/i.test(name)) pts += 24
-    if (/\bmark\b/i.test(name)) pts += 14
+    // Prioritize local pitch-capable voices so cute robot pitch (1.52) actually applies!
+    if (isLocal) {
+      pts += 190
+      if (/\b(mark|daniel|alex|aaron|david|arthur|oliver)\b/i.test(name)) pts += 45
+      if (/\bmark\b/i.test(name)) pts += 12
+      if (/enhanced|premium/i.test(name)) pts += 35
+    } else {
+      // Fallback ranking when a browser only exposes remote voices
+      if (/natural/i.test(name)) pts += 110
+      if (/online/i.test(name) && /microsoft/i.test(name)) pts += 85
+      if (/google uk english male/i.test(name)) pts += 80
+      else if (/google/i.test(name)) pts += 45
+      if (/network/i.test(name)) pts += 35
+      if (/\b(andrew|brian|guy|ryan|christopher)\b/i.test(name)) pts += 24
+    }
 
     // Locale preference
     if (/^en[-_]US$/i.test(lang)) pts += 18
@@ -70,6 +83,18 @@ export function pickBestVoice(voices = []) {
   }
 
   return [...pool].sort((a, b) => score(b) - score(a))[0] || null
+}
+
+/**
+ * Returns playful, crisp miniature Pocket-Bot pitch & rate tuned for the chosen voice.
+ */
+export function getRobotSpeechTuning(voice) {
+  if (isLikelyFemaleVoice(voice)) {
+    return { pitch: 1.18, rate: 1.07 }
+  }
+  // Raised male local voice (~1.52) creates a charming BMO / mini-droid timbre
+  // while keeping every technical word crystal-clear for recruiters & clients.
+  return { pitch: 1.52, rate: 1.08 }
 }
 
 /**
