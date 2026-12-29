@@ -17,19 +17,21 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 58px;
-  height: 64px;
+  width: 60px;
+  height: 66px;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: grab;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
+  /* Crisp depth shadow + subtle bright rim keeps the ceramic chassis unmistakable on dark & light themes */
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.34)) drop-shadow(0 0 2px rgba(255, 255, 255, 0.24));
   transition: filter 0.2s ease;
 }
 
 .voice-bot-trigger:hover {
-  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.22));
+  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.34)) drop-shadow(0 0 8px color-mix(in srgb, var(--accent-color, #38bdf8) 38%, transparent));
 }
 
 .voice-bot-trigger:focus-visible {
@@ -40,21 +42,19 @@
 
 .voice-bot-root.is-dragging .voice-bot-trigger {
   cursor: grabbing;
-  filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.32));
+  filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.4)) drop-shadow(0 0 10px color-mix(in srgb, var(--accent-color, #38bdf8) 36%, transparent));
 }
 
-/* Hover-only micro label when sleeping — clean, zero visual clutter */
+/* Hover-only micro label when sleeping & greeting dismissed */
 .voice-bot-tag {
   position: absolute;
   top: 50%;
   padding: 4px 9px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--theme-surface, #ffffff) 94%, transparent);
-  color: var(--theme-heading-on-surface, var(--theme-text));
-  border: 1px solid var(--theme-surface-border, var(--theme-border));
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: #0f1722;
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
   font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 700;
@@ -86,17 +86,17 @@
   opacity: 0;
 }
 
-/* ── Handcrafted SVG Pocket-Bot Parts ─────────────────────────────────────── */
+/* ── Handcrafted Ceramic-Titanium Pocket-Bot SVG Parts ────────────────────── */
 
 .voice-bot-svg {
-  width: 58px;
-  height: 64px;
+  width: 60px;
+  height: 66px;
   overflow: visible;
   display: block;
 }
 
 .vb-shadow {
-  fill: rgba(0, 0, 0, 0.22);
+  fill: rgba(0, 0, 0, 0.26);
   transform-box: fill-box;
   transform-origin: 50% 50%;
   transition: opacity 0.2s ease, transform 0.2s ease;
@@ -109,121 +109,197 @@
   transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.voice-bot-root.is-standby:not(.is-dragging) .vb-rig {
+.voice-bot-root.is-standby:not(.is-dragging):not(.is-greeting):not(.is-bonk):not(.is-dizzy):not(.is-happy) .vb-rig {
   animation: vb-float 4.4s ease-in-out infinite;
 }
 
-.voice-bot-root.is-awake:not(.is-dragging) .vb-rig {
-  animation: vb-float 3.2s ease-in-out infinite;
+.voice-bot-root.is-awake:not(.is-dragging):not(.is-bonk):not(.is-dizzy):not(.is-happy) .vb-rig {
+  animation: vb-float 3.1s ease-in-out infinite;
 }
 
-.voice-bot-root.is-dragging .vb-rig {
+/* Cheerful entrance greeting / happy settle bounce */
+.voice-bot-root.is-greeting:not(.is-dragging) .vb-rig {
+  animation: vb-greet-wave 1.1s ease-in-out 2;
+}
+
+.voice-bot-root.is-happy:not(.is-dragging) .vb-rig {
+  animation: vb-happy-hop 0.55s cubic-bezier(0.22, 1, 0.36, 1) 2;
+}
+
+/* Wall-bonk squash & recoil (fires even while dragging into an edge) */
+.voice-bot-root.is-bonk .vb-rig {
+  animation: vb-bonk-jolt 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+/* Shake-dizzy wobble */
+.voice-bot-root.is-dizzy:not(.is-dragging) .vb-rig {
+  animation: vb-dizzy-wobble 0.85s ease-in-out infinite;
+}
+
+.voice-bot-root.is-dragging:not(.is-bonk) .vb-rig {
   transform: translateY(-4px) scale(1.06) rotate(var(--drag-tilt));
   animation: none;
 }
 
 .voice-bot-root.is-dragging .vb-shadow {
   opacity: 0.12;
-  transform: scale(1.22, 0.8);
+  transform: scale(1.24, 0.8);
 }
 
 @keyframes vb-float {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-2.4px); }
+  50% { transform: translateY(-2.6px); }
 }
 
+@keyframes vb-greet-wave {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-4px) rotate(-7deg); }
+  55% { transform: translateY(-2px) rotate(6deg); }
+  80% { transform: translateY(-3px) rotate(-3deg); }
+}
+
+@keyframes vb-happy-hop {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  35% { transform: translateY(-5px) scale(0.96, 1.05); }
+  70% { transform: translateY(1px) scale(1.04, 0.95); }
+}
+
+@keyframes vb-bonk-jolt {
+  0% { transform: scale(1.14, 0.86) rotate(-10deg); }
+  30% { transform: scale(0.9, 1.1) rotate(9deg); }
+  58% { transform: scale(1.05, 0.96) rotate(-5deg); }
+  80% { transform: scale(0.98, 1.02) rotate(2deg); }
+  100% { transform: scale(1, 1) rotate(0deg); }
+}
+
+@keyframes vb-dizzy-wobble {
+  0%, 100% { transform: rotate(-6deg) translateX(-1px); }
+  50% { transform: rotate(6deg) translateX(1px); }
+}
+
+/* High-contrast alloy dark slate hardware accents (crisp on light AND dark themes) */
 .vb-foot {
-  fill: color-mix(in srgb, var(--theme-heading-on-surface, #1e293b) 72%, var(--theme-surface, #ffffff));
+  fill: #334155;
+  stroke: #0f172a;
+  stroke-width: 1;
   transition: transform 0.18s ease;
 }
 
 .voice-bot-root.is-dragging .vb-foot--l {
   transform-box: fill-box;
   transform-origin: 50% 0%;
-  transform: translate(1.5px, -2.5px) rotate(-10deg);
+  transform: translate(1.5px, -2.5px) rotate(-12deg);
 }
 
 .voice-bot-root.is-dragging .vb-foot--r {
   transform-box: fill-box;
   transform-origin: 50% 0%;
-  transform: translate(-1.5px, -2.5px) rotate(10deg);
+  transform: translate(-1.5px, -2.5px) rotate(12deg);
 }
 
 .vb-mast {
-  stroke: color-mix(in srgb, var(--theme-heading-on-surface, #1e293b) 60%, var(--theme-surface, #ffffff));
+  stroke: #475569;
 }
 
 .vb-led {
-  fill: var(--theme-surface-muted, #94a3b8);
-  transition: fill 0.25s ease;
+  fill: #94a3b8;
+  stroke: #0f172a;
+  stroke-width: 0.8;
+  transition: fill 0.22s ease;
 }
 
 .vb-led-glow {
-  fill: var(--accent-color, #3b82f6);
+  fill: var(--accent-color, #38bdf8);
   opacity: 0;
-  transition: opacity 0.25s ease;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  transition: opacity 0.22s ease, fill 0.22s ease;
 }
 
-.voice-bot-root.is-awake .vb-led {
-  fill: var(--accent-color, #3b82f6);
+.voice-bot-root.is-awake .vb-led,
+.voice-bot-root.is-hovered .vb-led,
+.voice-bot-root.is-greeting .vb-led,
+.voice-bot-root.is-happy .vb-led {
+  fill: #34d399;
 }
 
-.voice-bot-root.is-awake .vb-led-glow {
-  opacity: 0.28;
+.voice-bot-root.is-awake .vb-led-glow,
+.voice-bot-root.is-hovered .vb-led-glow,
+.voice-bot-root.is-greeting .vb-led-glow,
+.voice-bot-root.is-happy .vb-led-glow {
+  fill: #34d399;
+  opacity: 0.38;
+}
+
+.voice-bot-root.is-bonk .vb-led,
+.voice-bot-root.is-bonk .vb-led-glow {
+  fill: #f43f5e;
+  opacity: 0.72;
+}
+
+.voice-bot-root.is-dizzy .vb-led,
+.voice-bot-root.is-dizzy .vb-led-glow {
+  fill: #f59e0b;
+  opacity: 0.65;
+}
+
+.voice-bot-root.is-speaking .vb-led {
+  fill: var(--accent-color, #38bdf8);
 }
 
 .voice-bot-root.is-speaking .vb-led-glow {
-  opacity: 0.55;
-  transform-box: fill-box;
-  transform-origin: 50% 50%;
-  animation: vb-led-pulse 0.9s ease-in-out infinite;
+  fill: var(--accent-color, #38bdf8);
+  opacity: 0.62;
+  animation: vb-led-pulse 0.85s ease-in-out infinite;
 }
 
 @keyframes vb-led-pulse {
-  0%, 100% { transform: scale(0.85); opacity: 0.28; }
-  50% { transform: scale(1.35); opacity: 0.65; }
+  0%, 100% { transform: scale(0.85); opacity: 0.32; }
+  50% { transform: scale(1.4); opacity: 0.72; }
 }
 
 .vb-lug {
-  fill: color-mix(in srgb, var(--theme-heading-on-surface, #1e293b) 24%, var(--theme-surface, #f8fafc));
-  stroke: color-mix(in srgb, var(--theme-heading-on-surface, #1e293b) 34%, transparent);
-  stroke-width: 1;
+  fill: #cbd5e1;
+  stroke: #1e293b;
+  stroke-width: 1.25;
 }
 
 .vb-lug--dial {
-  fill: color-mix(in srgb, var(--accent-color, #3b82f6) 28%, var(--theme-surface, #f8fafc));
+  fill: color-mix(in srgb, var(--accent-color, #38bdf8) 55%, #f1f5f9);
 }
 
 .vb-dial-notch {
-  stroke: color-mix(in srgb, var(--theme-heading-on-surface, #0f172a) 55%, transparent);
+  stroke: #0f172a;
 }
 
-/* Matte industrial hardware shell adapts cleanly to light & dark seasonal themes */
+/* Signature bright ceramic-titanium shell with crisp slate rim (10/10 visibility on EVERY dark & light theme!) */
 .vb-shell {
-  fill: var(--theme-surface, #f8fafc);
-  stroke: color-mix(in srgb, var(--theme-heading-on-surface, #0f172a) 26%, var(--theme-surface-border, rgba(0, 0, 0, 0.2)));
-  stroke-width: 1.75;
+  stroke: #1e293b;
+  stroke-width: 2;
   transition: stroke 0.22s ease;
 }
 
 .voice-bot-root.is-awake .vb-shell,
 .voice-bot-trigger:hover .vb-shell {
-  stroke: color-mix(in srgb, var(--accent-color, #3b82f6) 62%, var(--theme-heading-on-surface, #0f172a));
+  stroke: color-mix(in srgb, var(--accent-color, #38bdf8) 45%, #0f172a);
 }
 
 .vb-bevel {
-  stroke: rgba(255, 255, 255, 0.52);
+  stroke: rgba(255, 255, 255, 0.9);
+}
+
+.vb-accent-pip {
+  fill: var(--accent-color, #38bdf8);
 }
 
 /* Dark recessed OLED display screen */
 .vb-visor {
-  fill: #0d141b;
-  stroke: rgba(255, 255, 255, 0.14);
-  stroke-width: 1.1;
+  stroke: #0f172a;
+  stroke-width: 1.4;
 }
 
 .vb-sheen {
-  fill: rgba(255, 255, 255, 0.08);
+  fill: rgba(255, 255, 255, 0.1);
 }
 
 .vb-face {
@@ -232,18 +308,18 @@
 }
 
 .vb-eye--sleep {
-  fill: rgba(226, 232, 240, 0.45);
+  fill: rgba(203, 213, 225, 0.65);
 }
 
 .vb-eye--active {
-  fill: #7dd3fc;
-  filter: drop-shadow(0 0 3px rgba(125, 211, 252, 0.7));
+  fill: #38bdf8;
+  filter: drop-shadow(0 0 3.5px rgba(56, 189, 248, 0.8));
 }
 
 .vb-eye--blink {
   transform-box: fill-box;
   transform-origin: 50% 50%;
-  animation: vb-blink 4.8s ease-in-out infinite;
+  animation: vb-blink 4.6s ease-in-out infinite;
 }
 
 @keyframes vb-blink {
@@ -252,26 +328,70 @@
 }
 
 .vb-eye-arc {
-  stroke: #7dd3fc;
+  stroke: #38bdf8;
   fill: none;
-  filter: drop-shadow(0 0 3px rgba(125, 211, 252, 0.75));
+  filter: drop-shadow(0 0 3px rgba(56, 189, 248, 0.8));
+}
+
+.vb-eye-arc--mint {
+  stroke: #34d399;
+  filter: drop-shadow(0 0 3.5px rgba(52, 211, 153, 0.85));
+}
+
+.vb-eye-arc--amber {
+  stroke: #fbbf24;
+  filter: drop-shadow(0 0 3.5px rgba(251, 191, 36, 0.85));
+}
+
+.vb-eye-arc--bonk {
+  stroke: #fb7185;
+  filter: drop-shadow(0 0 4px rgba(251, 113, 133, 0.9));
 }
 
 .vb-mouth-idle {
-  stroke: rgba(125, 211, 252, 0.55);
+  stroke: rgba(56, 189, 248, 0.65);
+}
+
+.vb-mouth-happy {
+  stroke: #34d399;
+  fill: none;
 }
 
 .vb-mouth-arc {
-  stroke: #7dd3fc;
+  stroke: #38bdf8;
   fill: none;
+}
+
+.vb-mouth-amber {
+  stroke: #fbbf24;
+}
+
+.vb-mouth-bonk {
+  stroke: #fb7185;
+}
+
+/* Dizzy spinning spiral eyes */
+.vb-spin {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: vb-spin 1.1s linear infinite;
+}
+
+.vb-spin--r {
+  animation-direction: reverse;
+}
+
+@keyframes vb-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 /* Micro 5-bar OLED voice equalizer */
 .vb-eq-bar {
-  fill: #6ee7b7;
+  fill: #34d399;
   transform-box: fill-box;
   transform-origin: 50% 100%;
-  animation: vb-eq 0.65s ease-in-out infinite;
+  animation: vb-eq 0.62s ease-in-out infinite;
 }
 
 .vb-eq-bar--1 { animation-delay: 0s; }
@@ -281,15 +401,149 @@
 .vb-eq-bar--5 { animation-delay: 0.05s; }
 
 @keyframes vb-eq {
-  0%, 100% { transform: scaleY(0.38); opacity: 0.75; }
-  50% { transform: scaleY(1.15); opacity: 1; }
+  0%, 100% { transform: scaleY(0.38); opacity: 0.78; }
+  50% { transform: scaleY(1.18); opacity: 1; }
 }
 
 .vb-grille {
-  fill: color-mix(in srgb, var(--theme-heading-on-surface, #0f172a) 30%, transparent);
+  fill: #64748b;
 }
 
-/* ── Floating Auto-Flipping Speech Bubble ─────────────────────────────────── */
+/* ── Compact Ceramic Greeting & Reaction Speech Bubble ────────────────────── */
+
+.voice-bot-chirp {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  animation: vg-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.voice-bot-chirp.is-greeting {
+  padding: 9px 10px 9px 12px;
+  border-radius: 13px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1.5px solid #1e293b;
+  box-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.34);
+}
+
+/* Crisp speech-bubble pointer notch aimed right at the robot */
+.voice-bot-chirp.is-greeting::after {
+  content: '';
+  position: absolute;
+  left: var(--tail-x, 50%);
+  width: 10px;
+  height: 10px;
+  background: #ffffff;
+  transform: translateX(-50%) rotate(45deg);
+  pointer-events: none;
+}
+
+.voice-bot-chirp.is-greeting.is-above::after {
+  bottom: -6px;
+  border-right: 1.5px solid #1e293b;
+  border-bottom: 1.5px solid #1e293b;
+}
+
+.voice-bot-chirp.is-greeting.is-below::after {
+  top: -6px;
+  border-left: 1.5px solid #1e293b;
+  border-top: 1.5px solid #1e293b;
+}
+
+.voice-bot-chirp-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.42;
+  text-align: left;
+  cursor: pointer;
+}
+
+.voice-bot-chirp-body:hover {
+  color: #020617;
+}
+
+.voice-bot-chirp-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.65);
+  flex-shrink: 0;
+  margin-top: 5px;
+}
+
+.voice-bot-chirp-close {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 0;
+  background: rgba(15, 23, 42, 0.06);
+  color: #475569;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.voice-bot-chirp-close:hover {
+  background: rgba(15, 23, 42, 0.14);
+  color: #0f172a;
+}
+
+.voice-bot-chirp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1.5px solid #1e293b;
+  box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.34);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.voice-bot-chirp-pill-dot {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: #10b981;
+  flex-shrink: 0;
+}
+
+.voice-bot-chirp.is-tone-bonk .voice-bot-chirp-pill {
+  border-color: #e11d48;
+}
+
+.voice-bot-chirp.is-tone-bonk .voice-bot-chirp-pill-dot {
+  background: #f43f5e;
+}
+
+.voice-bot-chirp.is-tone-dizzy .voice-bot-chirp-pill {
+  border-color: #d97706;
+}
+
+.voice-bot-chirp.is-tone-dizzy .voice-bot-chirp-pill-dot {
+  background: #f59e0b;
+}
+
+/* ── Full Floating Auto-Flipping Speech Bubble ────────────────────────────── */
 
 .voice-bot-bubble {
   position: absolute;
@@ -298,14 +552,14 @@
   background: color-mix(in srgb, var(--theme-surface, #ffffff) 96%, transparent);
   color: var(--theme-surface-text, var(--theme-text));
   border: 1px solid var(--theme-surface-border, var(--theme-border));
-  box-shadow: 0 16px 38px -10px rgba(0, 0, 0, 0.24);
+  box-shadow: 0 16px 38px -10px rgba(0, 0, 0, 0.28);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   animation: vg-pop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .voice-bot-bubble.is-speaking {
-  border-color: color-mix(in srgb, var(--accent-color) 52%, var(--theme-surface-border));
+  border-color: color-mix(in srgb, var(--accent-color) 56%, var(--theme-surface-border));
 }
 
 @keyframes vg-pop {
@@ -479,6 +733,8 @@
   .vb-led-glow,
   .vb-eye--blink,
   .vb-eq-bar,
+  .vb-spin,
+  .voice-bot-chirp,
   .voice-bot-bubble,
   .voice-bot-bubble.is-speaking .voice-guide-waves i {
     animation: none !important;
@@ -492,8 +748,8 @@
 @media (max-width: 600px) {
   .voice-bot-trigger,
   .voice-bot-svg {
-    width: 52px;
-    height: 58px;
+    width: 54px;
+    height: 60px;
   }
 
   .voice-bot-tag {

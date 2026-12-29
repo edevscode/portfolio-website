@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, GripHorizontal, RotateCcw, Square, VolumeX } from 'lucide-react'
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, GripHorizontal, RotateCcw, Square, VolumeX, X } from 'lucide-react'
 import {
   buildSectionNarration,
   buildWelcomeNarration,
@@ -17,20 +17,29 @@ const TOP_CLEARANCE = 76
 const POS_STORAGE_KEY = 'vg_bot_pos_v1'
 const INTERACTIVE_SELECTOR = 'a, button, input, select, textarea, label, [role="button"]'
 
+const BONK_LINES = ['Bonk! Edge of screen.', 'Oof — watch the wall!', 'Hey, easy on the bezel!']
+const SETTLE_LINES = ['Nice spot!', 'Comfy right here.', 'Good view from here.']
+const FAST_LINES = ['Whoa, fast!', 'Wheee!', 'Hold on!']
+const DIZZY_LINES = ['Whoa… dizzy!', 'Spinning too fast…', 'Need a sec…']
+
+function pickLine(list, idx) {
+  return list[Math.abs(idx) % list.length]
+}
+
 function getBotSize() {
-  if (typeof window === 'undefined') return { w: 58, h: 64 }
-  return window.innerWidth <= 600 ? { w: 52, h: 58 } : { w: 58, h: 64 }
+  if (typeof window === 'undefined') return { w: 60, h: 66 }
+  return window.innerWidth <= 600 ? { w: 54, h: 60 } : { w: 60, h: 66 }
 }
 
 function clampPosition(x, y) {
-  if (typeof window === 'undefined') return { x: 20, y: 20 }
+  if (typeof window === 'undefined') return { x: 20, y: 20, hitEdge: false }
   const { w, h } = getBotSize()
   const maxX = Math.max(EDGE_PAD, window.innerWidth - w - EDGE_PAD)
   const maxY = Math.max(TOP_CLEARANCE, window.innerHeight - h - EDGE_PAD)
-  return {
-    x: Math.round(Math.min(maxX, Math.max(EDGE_PAD, x))),
-    y: Math.round(Math.min(maxY, Math.max(TOP_CLEARANCE, y))),
-  }
+  const cx = Math.round(Math.min(maxX, Math.max(EDGE_PAD, x)))
+  const cy = Math.round(Math.min(maxY, Math.max(TOP_CLEARANCE, y)))
+  const hitEdge = x < EDGE_PAD - 2 || x > maxX + 2 || y < TOP_CLEARANCE - 2 || y > maxY + 2
+  return { x: cx, y: cy, hitEdge }
 }
 
 function getInitialPosition() {
@@ -39,22 +48,28 @@ function getInitialPosition() {
   const fallback = clampPosition(window.innerWidth - w - 20, window.innerHeight - h - 20)
   try {
     const raw = sessionStorage.getItem(POS_STORAGE_KEY)
-    if (!raw) return fallback
+    if (!raw) return { x: fallback.x, y: fallback.y }
     const parsed = JSON.parse(raw)
     if (typeof parsed?.rx === 'number' && typeof parsed?.ry === 'number') {
-      return clampPosition(parsed.rx * window.innerWidth, parsed.ry * window.innerHeight)
+      const c = clampPosition(parsed.rx * window.innerWidth, parsed.ry * window.innerHeight)
+      return { x: c.x, y: c.y }
     }
   } catch {
     /* ignore storage errors */
   }
-  return fallback
+  return { x: fallback.x, y: fallback.y }
 }
 
 /**
- * Handcrafted miniature hardware desk-bot (matte industrial chassis + recessed
- * OLED visor with cursor-tracking LED eyes and 5-bar voice equalizer).
+ * Handcrafted miniature ceramic-titanium desk-bot (high contrast on both dark
+ * and light seasonal themes) with reactive OLED facial expressions:
+ * standby | greeting | awake | speaking | drag | fastDrag | bonk | dizzy | happy
  */
-function PocketBotGraphic({ awake, speaking, dragging }) {
+function PocketBotGraphic({ expression }) {
+  const uid = useId().replace(/:/g, '')
+  const ceramicGradId = `vb-ceramic-${uid}`
+  const visorGradId = `vb-visor-${uid}`
+
   return (
     <svg
       className="voice-bot-svg"
@@ -62,54 +77,110 @@ function PocketBotGraphic({ awake, speaking, dragging }) {
       fill="none"
       aria-hidden="true"
     >
-      {/* Subtle ground shadow (fades & widens when lifted during drag) */}
-      <ellipse className="vb-shadow" cx="32" cy="66.5" rx="17" ry="2.6" />
+      <defs>
+        <linearGradient id={ceramicGradId} x1="32" y1="14" x2="32" y2="59" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="56%" stopColor="#e8eef5" />
+          <stop offset="100%" stopColor="#cfd8e4" />
+        </linearGradient>
+        <linearGradient id={visorGradId} x1="32" y1="20" x2="32" y2="47" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#111a27" />
+          <stop offset="100%" stopColor="#070c12" />
+        </linearGradient>
+      </defs>
 
-      {/* Mechanical body group (tilts during drag, breathes softly when idle) */}
+      {/* Soft ground shadow */}
+      <ellipse className="vb-shadow" cx="32" cy="66.5" rx="17" ry="2.7" />
+
+      {/* Mechanical body group */}
       <g className="vb-rig">
-        {/* Stubbed rubber/alloy feet */}
-        <rect className="vb-foot vb-foot--l" x="19" y="57.5" width="9" height="5.5" rx="2.75" />
-        <rect className="vb-foot vb-foot--r" x="36" y="57.5" width="9" height="5.5" rx="2.75" />
+        {/* Stubbed rubberized alloy feet */}
+        <rect className="vb-foot vb-foot--l" x="18.5" y="57.5" width="9.5" height="5.5" rx="2.75" />
+        <rect className="vb-foot vb-foot--r" x="36" y="57.5" width="9.5" height="5.5" rx="2.75" />
 
         {/* Micro antenna mast + status LED */}
-        <line className="vb-mast" x1="32" y1="14" x2="32" y2="7" strokeWidth="2.4" strokeLinecap="round" />
-        <circle className="vb-led-glow" cx="32" cy="5.5" r="5" />
-        <circle className="vb-led" cx="32" cy="5.5" r="2.7" />
+        <line className="vb-mast" x1="32" y1="14" x2="32" y2="7" strokeWidth="2.5" strokeLinecap="round" />
+        <circle className="vb-led-glow" cx="32" cy="5.5" r="5.6" />
+        <circle className="vb-led" cx="32" cy="5.5" r="2.9" />
 
-        {/* Tactile side audio lugs / rotary dial */}
-        <rect className="vb-lug" x="4.5" y="29" width="4.5" height="14" rx="2.2" />
-        <rect className="vb-lug vb-lug--dial" x="55" y="29" width="4.5" height="14" rx="2.2" />
-        <line className="vb-dial-notch" x1="56.4" y1="33" x2="58.2" y2="33" strokeWidth="1.1" strokeLinecap="round" />
-        <line className="vb-dial-notch" x1="56.4" y1="36" x2="58.2" y2="36" strokeWidth="1.1" strokeLinecap="round" />
-        <line className="vb-dial-notch" x1="56.4" y1="39" x2="58.2" y2="39" strokeWidth="1.1" strokeLinecap="round" />
+        {/* Tactile side audio lug & accent rotary dial */}
+        <rect className="vb-lug" x="4" y="29" width="4.8" height="14" rx="2.2" />
+        <rect className="vb-lug vb-lug--dial" x="55.2" y="29" width="4.8" height="14" rx="2.2" />
+        <line className="vb-dial-notch" x1="56.6" y1="33" x2="58.6" y2="33" strokeWidth="1.15" strokeLinecap="round" />
+        <line className="vb-dial-notch" x1="56.6" y1="36" x2="58.6" y2="36" strokeWidth="1.15" strokeLinecap="round" />
+        <line className="vb-dial-notch" x1="56.6" y1="39" x2="58.6" y2="39" strokeWidth="1.15" strokeLinecap="round" />
 
-        {/* Main chamfered matte chassis */}
-        <rect className="vb-shell" x="8" y="14" width="48" height="45" rx="13" />
-        {/* Crisp top bevel highlight */}
-        <path className="vb-bevel" d="M19 15.6 H45" strokeWidth="1.3" strokeLinecap="round" />
+        {/* Main chamfered high-contrast ceramic shell */}
+        <rect className="vb-shell" x="8" y="14" width="48" height="45" rx="13" fill={`url(#${ceramicGradId})`} />
+        {/* Subtle top rim specular highlight */}
+        <path className="vb-bevel" d="M19 15.8 H45" strokeWidth="1.5" strokeLinecap="round" />
+        {/* Tiny theme accent indicator bar on top-left corner */}
+        <rect className="vb-accent-pip" x="14.5" y="16.5" width="7" height="2" rx="1" />
 
         {/* Recessed dark OLED glass visor */}
-        <rect className="vb-visor" x="13" y="20" width="38" height="27" rx="8" />
-        {/* Diagonal glass sheen inside visor */}
+        <rect className="vb-visor" x="13" y="20" width="38" height="27" rx="8" fill={`url(#${visorGradId})`} />
+        {/* Diagonal glass sheen */}
         <path className="vb-sheen" d="M17 22.5 L26 22.5 L18 32 L15.5 29.5 Z" />
 
-        {/* Expressive LED face inside OLED visor (tracks pointer via CSS vars) */}
+        {/* Expressive OLED face (tracks pointer via CSS vars) */}
         <g className="vb-face">
-          {!awake ? (
-            /* Standby: calm half-closed phosphor eyes */
+          {expression === 'standby' && (
             <>
               <rect className="vb-eye vb-eye--sleep" x="20.5" y="32" width="8.5" height="2.4" rx="1.2" />
               <rect className="vb-eye vb-eye--sleep" x="35" y="32" width="8.5" height="2.4" rx="1.2" />
             </>
-          ) : dragging ? (
-            /* Carried/Airborne: playful wide optical dots + tiny "o" expression */
+          )}
+
+          {(expression === 'greeting' || expression === 'happy') && (
             <>
-              <circle className="vb-eye vb-eye--active" cx="24.5" cy="31.2" r="3.5" />
-              <circle className="vb-eye vb-eye--active" cx="39.5" cy="31.2" r="3.5" />
-              <circle className="vb-mouth-arc" cx="32" cy="39.4" r="2.1" strokeWidth="1.6" />
+              <path className="vb-eye-arc vb-eye-arc--mint" d="M20.2 33 Q24.8 27.2 29.4 33" strokeWidth="2.6" strokeLinecap="round" />
+              <path className="vb-eye-arc vb-eye-arc--mint" d="M34.6 33 Q39.2 27.2 43.8 33" strokeWidth="2.6" strokeLinecap="round" />
+              <path className="vb-mouth-happy" d="M28.2 38.2 Q32 41.8 35.8 38.2" strokeWidth="2" strokeLinecap="round" />
             </>
-          ) : speaking ? (
-            /* Speaking: focused squinting arcs + 5-bar micro OLED EQ */
+          )}
+
+          {expression === 'drag' && (
+            <>
+              <circle className="vb-eye vb-eye--active" cx="24.5" cy="31.2" r="3.6" />
+              <circle className="vb-eye vb-eye--active" cx="39.5" cy="31.2" r="3.6" />
+              <circle className="vb-mouth-arc" cx="32" cy="39.6" r="2.2" strokeWidth="1.7" />
+            </>
+          )}
+
+          {expression === 'fastDrag' && (
+            <>
+              {/* Excited > < wind-swept eyes */}
+              <path className="vb-eye-arc vb-eye-arc--amber" d="M21 28.5 L27.5 32 L21 35.5" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+              <path className="vb-eye-arc vb-eye-arc--amber" d="M43 28.5 L36.5 32 L43 35.5" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+              <path className="vb-mouth-happy vb-mouth-amber" d="M28 39.2 Q32 42.6 36 39.2" strokeWidth="2" strokeLinecap="round" />
+            </>
+          )}
+
+          {expression === 'bonk' && (
+            <>
+              {/* Dazed X X eyes + squiggle mouth */}
+              <path className="vb-eye-arc vb-eye-arc--bonk" d="M21.5 28.5 L27.8 34.8 M27.8 28.5 L21.5 34.8" strokeWidth="2.4" strokeLinecap="round" />
+              <path className="vb-eye-arc vb-eye-arc--bonk" d="M36.2 28.5 L42.5 34.8 M42.5 28.5 L36.2 34.8" strokeWidth="2.4" strokeLinecap="round" />
+              <path className="vb-mouth-arc vb-mouth-bonk" d="M26.5 40 Q28.3 38 30.1 40 T33.8 40 T37.5 40" strokeWidth="1.8" strokeLinecap="round" />
+            </>
+          )}
+
+          {expression === 'dizzy' && (
+            <>
+              {/* Spinning dizzy spiral rings */}
+              <g className="vb-spin vb-spin--l">
+                <circle className="vb-eye-arc vb-eye-arc--amber" cx="24.6" cy="31.8" r="4.1" strokeWidth="1.8" strokeDasharray="16 6" />
+                <circle className="vb-eye-arc vb-eye-arc--amber" cx="24.6" cy="31.8" r="1.6" strokeWidth="1.6" />
+              </g>
+              <g className="vb-spin vb-spin--r">
+                <circle className="vb-eye-arc vb-eye-arc--amber" cx="39.4" cy="31.8" r="4.1" strokeWidth="1.8" strokeDasharray="16 6" />
+                <circle className="vb-eye-arc vb-eye-arc--amber" cx="39.4" cy="31.8" r="1.6" strokeWidth="1.6" />
+              </g>
+              <path className="vb-mouth-arc vb-mouth-amber" d="M27.5 40 Q29.8 38.2 32 40 T36.5 40" strokeWidth="1.7" strokeLinecap="round" />
+            </>
+          )}
+
+          {expression === 'speaking' && (
             <>
               <path className="vb-eye-arc" d="M20.5 31.2 Q24.8 27.6 29 31.2" strokeWidth="2.4" strokeLinecap="round" />
               <path className="vb-eye-arc" d="M35 31.2 Q39.2 27.6 43.5 31.2" strokeWidth="2.4" strokeLinecap="round" />
@@ -121,8 +192,9 @@ function PocketBotGraphic({ awake, speaking, dragging }) {
                 <rect className="vb-eq-bar vb-eq-bar--5" x="39.1" y="37" width="2.4" height="5" rx="1.2" />
               </g>
             </>
-          ) : (
-            /* Awake & Idle: sleek blinking rounded-bar LED eyes */
+          )}
+
+          {expression === 'awake' && (
             <>
               <rect className="vb-eye vb-eye--active vb-eye--blink" x="21.5" y="28.5" width="6.5" height="8.5" rx="3.2" />
               <rect className="vb-eye vb-eye--active vb-eye--blink" x="36" y="28.5" width="6.5" height="8.5" rx="3.2" />
@@ -131,12 +203,12 @@ function PocketBotGraphic({ awake, speaking, dragging }) {
           )}
         </g>
 
-        {/* Micro hardware speaker grille along lower chin */}
-        <circle className="vb-grille" cx="24" cy="53" r="1.15" />
-        <circle className="vb-grille" cx="28" cy="53" r="1.15" />
-        <circle className="vb-grille" cx="32" cy="53" r="1.15" />
-        <circle className="vb-grille" cx="36" cy="53" r="1.15" />
-        <circle className="vb-grille" cx="40" cy="53" r="1.15" />
+        {/* Micro hardware speaker grille */}
+        <circle className="vb-grille" cx="24" cy="53" r="1.2" />
+        <circle className="vb-grille" cx="28" cy="53" r="1.2" />
+        <circle className="vb-grille" cx="32" cy="53" r="1.2" />
+        <circle className="vb-grille" cx="36" cy="53" r="1.2" />
+        <circle className="vb-grille" cx="40" cy="53" r="1.2" />
       </g>
     </svg>
   )
@@ -148,6 +220,10 @@ export default function VoiceGuide({ portfolio, paused = false }) {
   const [panelOpen, setPanelOpen] = useState(false)
   const [speaking, setSpeaking] = useState(false)
   const [dragging, setDragging] = useState(false)
+  const [fastDragging, setFastDragging] = useState(false)
+  const [botHovered, setBotHovered] = useState(false)
+  const [mood, setMood] = useState(null) // null | 'greeting' | 'bonk' | 'dizzy' | 'happy'
+  const [chirp, setChirp] = useState(null) // { text: string, tone?: string, isGreeting?: boolean } | null
   const [caption, setCaption] = useState({ title: '', text: '' })
   const [pos, setPos] = useState(getInitialPosition)
   const [viewport, setViewport] = useState(() => ({
@@ -157,6 +233,10 @@ export default function VoiceGuide({ portfolio, paused = false }) {
 
   const rootRef = useRef(null)
   const posRef = useRef(pos)
+  const moodTimerRef = useRef(null)
+  const chirpTimerRef = useRef(null)
+  const lineCounterRef = useRef(0)
+  const lastBonkAtRef = useRef(0)
   const dragRef = useRef({
     active: false,
     moved: false,
@@ -166,6 +246,10 @@ export default function VoiceGuide({ portfolio, paused = false }) {
     originX: 0,
     originY: 0,
     lastX: 0,
+    lastY: 0,
+    lastSignX: 0,
+    reversals: 0,
+    bonked: false,
   })
   const suppressClickRef = useRef(false)
 
@@ -190,21 +274,54 @@ export default function VoiceGuide({ portfolio, paused = false }) {
     posRef.current = pos
   }, [pos])
 
+  const triggerReaction = useCallback((nextMood, text, durationMs = 1500, isGreeting = false) => {
+    clearTimeout(moodTimerRef.current)
+    clearTimeout(chirpTimerRef.current)
+    if (nextMood) {
+      setMood(nextMood)
+      moodTimerRef.current = setTimeout(() => setMood(null), durationMs)
+    }
+    if (text) {
+      setChirp({ text, tone: nextMood || 'neutral', isGreeting })
+      chirpTimerRef.current = setTimeout(() => setChirp(null), durationMs + (isGreeting ? 4500 : 750))
+    }
+  }, [])
+
+  // Always greet every visitor on arrival with a cheerful wave & compact speech bubble
+  useEffect(() => {
+    const firstName = (portfolioRef.current?.about?.hero_name || 'Eron').trim().split(/\s+/)[0]
+    const showTimer = setTimeout(() => {
+      setMood('greeting')
+      setChirp({
+        text: `Hi! I'm ${firstName}'s guide — tap me for voice audio, or drag me anywhere.`,
+        isGreeting: true,
+      })
+      moodTimerRef.current = setTimeout(() => setMood(null), 3400)
+      chirpTimerRef.current = setTimeout(() => setChirp(null), 8200)
+    }, 850)
+
+    return () => {
+      clearTimeout(showTimer)
+      clearTimeout(moodTimerRef.current)
+      clearTimeout(chirpTimerRef.current)
+    }
+  }, [])
+
   // Keep bot clamped cleanly inside viewport on resize / mobile orientation change
   useEffect(() => {
     const onResize = () => {
       const next = clampPosition(posRef.current.x, posRef.current.y)
-      posRef.current = next
-      setPos(next)
+      posRef.current = { x: next.x, y: next.y }
+      setPos({ x: next.x, y: next.y })
       setViewport({ w: window.innerWidth, h: window.innerHeight })
     }
     window.addEventListener('resize', onResize, { passive: true })
     return () => window.removeEventListener('resize', onResize)
   }, [])
 
-  // Subtle cursor-tracking eye movement inside the OLED visor (direct CSS vars, zero re-renders)
+  // Subtle cursor-tracking eye movement inside OLED visor (works on hover/awake, zero re-renders)
   useEffect(() => {
-    if (!enabled || paused) return undefined
+    if (paused) return undefined
     const rootEl = rootRef.current
     let raf = 0
     let targetX = 0
@@ -220,8 +337,8 @@ export default function VoiceGuide({ portfolio, paused = false }) {
       const dy = e.clientY - cy
       const dist = Math.hypot(dx, dy) || 1
       const strength = Math.min(1, dist / 240)
-      targetX = (dx / dist) * 2.4 * strength
-      targetY = (dy / dist) * 1.8 * strength
+      targetX = (dx / dist) * 2.5 * strength
+      targetY = (dy / dist) * 1.9 * strength
       if (!raf) {
         raf = requestAnimationFrame(() => {
           raf = 0
@@ -240,6 +357,31 @@ export default function VoiceGuide({ portfolio, paused = false }) {
         rootEl.style.setProperty('--eye-x', '0px')
         rootEl.style.setProperty('--eye-y', '0px')
       }
+    }
+  }, [paused])
+
+  // Subtle curious vertical eye glance while scrolling
+  useEffect(() => {
+    if (!enabled || paused) return undefined
+    let lastY = window.scrollY
+    let resetTimer = null
+    const onScroll = () => {
+      if (dragRef.current.active || !rootRef.current) return
+      const dy = window.scrollY - lastY
+      lastY = window.scrollY
+      if (Math.abs(dy) < 6) return
+      rootRef.current.style.setProperty('--eye-y', dy > 0 ? '2.1px' : '-2.1px')
+      clearTimeout(resetTimer)
+      resetTimer = setTimeout(() => {
+        if (rootRef.current && !dragRef.current.active) {
+          rootRef.current.style.setProperty('--eye-y', '0px')
+        }
+      }, 260)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      clearTimeout(resetTimer)
+      window.removeEventListener('scroll', onScroll)
     }
   }, [enabled, paused])
 
@@ -504,6 +646,11 @@ export default function VoiceGuide({ portfolio, paused = false }) {
     spokenSectionsRef.current.clear()
     lastSpokenIdRef.current = null
     tourIndexRef.current = -1
+    clearTimeout(chirpTimerRef.current)
+    setChirp(null)
+    setMood('happy')
+    clearTimeout(moodTimerRef.current)
+    moodTimerRef.current = setTimeout(() => setMood(null), 900)
     setEnabled(true)
     setPanelOpen(true)
     const welcome = buildWelcomeNarration(portfolio?.about, portfolio)
@@ -518,6 +665,7 @@ export default function VoiceGuide({ portfolio, paused = false }) {
     stopSpeech()
     setPanelOpen(false)
     setEnabled(false)
+    setMood(null)
   }
 
   const handleReplay = () => {
@@ -526,7 +674,7 @@ export default function VoiceGuide({ portfolio, paused = false }) {
     speak(welcome, { title: speechAvailable ? 'Welcome' : 'Guided Tour', id: `welcome-${Date.now()}` })
   }
 
-  // Smooth free-roaming drag handler (works on desktop mouse + mobile touch)
+  // Smooth free-roaming drag handler with edge-bonk, fast-drag, & shake-dizzy expressions
   const onDragStart = (e) => {
     if (e.button !== undefined && e.button !== 0) return
     e.currentTarget.setPointerCapture?.(e.pointerId)
@@ -539,6 +687,10 @@ export default function VoiceGuide({ portfolio, paused = false }) {
       originX: posRef.current.x,
       originY: posRef.current.y,
       lastX: e.clientX,
+      lastY: e.clientY,
+      lastSignX: 0,
+      reversals: 0,
+      bonked: false,
     }
   }
 
@@ -551,20 +703,52 @@ export default function VoiceGuide({ portfolio, paused = false }) {
       if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return
       d.moved = true
       setDragging(true)
+      setChirp(null)
     }
 
-    const next = clampPosition(d.originX + dx, d.originY + dy)
-    posRef.current = next
+    const rawX = d.originX + dx
+    const rawY = d.originY + dy
+    const clamped = clampPosition(rawX, rawY)
+    posRef.current = { x: clamped.x, y: clamped.y }
 
     const vx = e.clientX - d.lastX
+    const vy = e.clientY - d.lastY
     d.lastX = e.clientX
-    const tilt = Math.max(-13, Math.min(13, vx * 0.9))
+    d.lastY = e.clientY
 
+    const speed = Math.hypot(vx, vy)
+    if (speed > 20) {
+      if (!fastDragging) setFastDragging(true)
+    } else if (speed < 9 && fastDragging) {
+      setFastDragging(false)
+    }
+
+    // Track rapid horizontal shakes -> dizzy expression on release
+    if (Math.abs(vx) > 10) {
+      const sign = vx > 0 ? 1 : -1
+      if (d.lastSignX !== 0 && sign !== d.lastSignX) {
+        d.reversals += 1
+      }
+      d.lastSignX = sign
+    }
+
+    // Detect bumping into any viewport wall while moving briskly
+    const now = performance.now()
+    if (clamped.hitEdge && speed > 5 && now - lastBonkAtRef.current > 950) {
+      lastBonkAtRef.current = now
+      d.bonked = true
+      lineCounterRef.current += 1
+      // Sync React pos on wall-bonk so the bonk bubble flips cleanly inside the viewport
+      setPos({ x: clamped.x, y: clamped.y })
+      triggerReaction('bonk', pickLine(BONK_LINES, lineCounterRef.current), 1150)
+    }
+
+    const tilt = Math.max(-18, Math.min(18, vx * 1.05))
     if (rootRef.current) {
-      rootRef.current.style.transform = `translate3d(${next.x}px, ${next.y}px, 0)`
+      rootRef.current.style.transform = `translate3d(${clamped.x}px, ${clamped.y}px, 0)`
       rootRef.current.style.setProperty('--drag-tilt', `${tilt.toFixed(1)}deg`)
-      rootRef.current.style.setProperty('--eye-x', `${Math.max(-2.6, Math.min(2.6, vx * 0.25)).toFixed(2)}px`)
-      rootRef.current.style.setProperty('--eye-y', '0px')
+      rootRef.current.style.setProperty('--eye-x', `${Math.max(-2.8, Math.min(2.8, vx * 0.28)).toFixed(2)}px`)
+      rootRef.current.style.setProperty('--eye-y', `${Math.max(-2.2, Math.min(2.2, vy * 0.22)).toFixed(2)}px`)
     }
   }
 
@@ -579,10 +763,14 @@ export default function VoiceGuide({ portfolio, paused = false }) {
     }
     if (rootRef.current) {
       rootRef.current.style.setProperty('--drag-tilt', '0deg')
+      rootRef.current.style.setProperty('--eye-x', '0px')
+      rootRef.current.style.setProperty('--eye-y', '0px')
     }
     if (d.moved) {
       suppressClickRef.current = true
+      const wasFast = fastDragging
       setDragging(false)
+      setFastDragging(false)
       const finalPos = posRef.current
       setPos(finalPos)
       try {
@@ -596,6 +784,20 @@ export default function VoiceGuide({ portfolio, paused = false }) {
       } catch {
         /* ignore */
       }
+
+      // Post-drop expressive reaction (dizzy if shaken, happy settle if not just bonked)
+      lineCounterRef.current += 1
+      const recentlyBonked = performance.now() - lastBonkAtRef.current < 1300
+      if (d.reversals >= 3) {
+        triggerReaction('dizzy', pickLine(DIZZY_LINES, lineCounterRef.current), 1850)
+      } else if (!recentlyBonked) {
+        triggerReaction(
+          'happy',
+          wasFast ? pickLine(FAST_LINES, lineCounterRef.current) : pickLine(SETTLE_LINES, lineCounterRef.current),
+          1200
+        )
+      }
+
       setTimeout(() => {
         suppressClickRef.current = false
       }, 60)
@@ -612,17 +814,35 @@ export default function VoiceGuide({ portfolio, paused = false }) {
   }
 
   const isSpeaking = speaking && !paused
+
+  // Resolve active OLED facial expression by priority
+  let expression = enabled || botHovered ? 'awake' : 'standby'
+  if (mood === 'bonk') expression = 'bonk'
+  else if (mood === 'dizzy') expression = 'dizzy'
+  else if (dragging) expression = fastDragging ? 'fastDrag' : 'drag'
+  else if (isSpeaking) expression = 'speaking'
+  else if (mood === 'greeting') expression = 'greeting'
+  else if (mood === 'happy') expression = 'happy'
+
   const { w: botW, h: botH } = getBotSize()
   const isMobile = viewport.w <= 600
   const bubbleWidth = isMobile ? Math.min(316, viewport.w - 24) : 332
+  const chirpWidth = isMobile ? Math.min(248, viewport.w - 28) : 256
 
-  // Smart bubble placement so it never clips off any screen edge regardless of where the bot is dragged
   const openBelow = pos.y < 195
   const idealCenterX = pos.x + botW / 2
-  let bubbleLeft = idealCenterX - bubbleWidth / 2
-  bubbleLeft = Math.max(12, Math.min(viewport.w - bubbleWidth - 12, bubbleLeft))
-  const bubbleOffsetX = Math.round(bubbleLeft - pos.x)
+
+  const clampBubbleOffset = (w) => {
+    const left = Math.max(12, Math.min(viewport.w - w - 12, idealCenterX - w / 2))
+    return Math.round(left - pos.x)
+  }
+
+  const bubbleOffsetX = clampBubbleOffset(bubbleWidth)
+  const chirpOffsetX = clampBubbleOffset(chirpWidth)
+  const chirpTailX = Math.max(18, Math.min(chirpWidth - 18, Math.round(botW / 2 - chirpOffsetX)))
   const alignRight = pos.x + botW / 2 > viewport.w / 2
+
+  const showChirp = Boolean(chirp && (!enabled || !panelOpen))
 
   return (
     <div
@@ -630,12 +850,57 @@ export default function VoiceGuide({ portfolio, paused = false }) {
       className={[
         'voice-bot-root',
         enabled ? 'is-awake' : 'is-standby',
+        botHovered ? 'is-hovered' : '',
         isSpeaking ? 'is-speaking' : '',
         dragging ? 'is-dragging' : '',
+        mood ? `is-${mood}` : '',
       ].filter(Boolean).join(' ')}
       style={{ transform: `translate3d(${pos.x}px, ${pos.y}px, 0)` }}
     >
-      {/* Floating compact speech bubble (auto-flips above/below & clamps horizontally) */}
+      {/* Compact Greeting / Reaction Speech Bubble (shown on visit & on bonk/dizzy/settle) */}
+      {showChirp && (
+        <div
+          className={`voice-bot-chirp${openBelow ? ' is-below' : ' is-above'}${chirp.isGreeting ? ' is-greeting' : ''}${chirp.tone ? ` is-tone-${chirp.tone}` : ''}`}
+          style={{
+            width: chirp.isGreeting ? `${chirpWidth}px` : undefined,
+            left: chirp.isGreeting ? `${chirpOffsetX}px` : (alignRight ? undefined : '0px'),
+            right: !chirp.isGreeting && alignRight ? '0px' : undefined,
+            top: openBelow ? `${botH + 11}px` : undefined,
+            bottom: openBelow ? undefined : `${botH + 11}px`,
+            '--tail-x': `${chirpTailX}px`,
+          }}
+          role="status"
+          aria-live="polite"
+        >
+          {chirp.isGreeting ? (
+            <>
+              <button
+                type="button"
+                className="voice-bot-chirp-body"
+                onClick={handleEnable}
+              >
+                <span className="voice-bot-chirp-dot" aria-hidden="true" />
+                <span>{chirp.text}</span>
+              </button>
+              <button
+                type="button"
+                className="voice-bot-chirp-close"
+                onClick={() => setChirp(null)}
+                aria-label="Dismiss greeting"
+              >
+                <X size={12} aria-hidden="true" />
+              </button>
+            </>
+          ) : (
+            <span className="voice-bot-chirp-pill">
+              <span className="voice-bot-chirp-pill-dot" aria-hidden="true" />
+              {chirp.text}
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Full Voice Guide Control & Caption Bubble (when active & expanded) */}
       {enabled && panelOpen && (
         <aside
           className={`voice-bot-bubble${openBelow ? ' is-below' : ' is-above'}${isSpeaking ? ' is-speaking' : ''}`}
@@ -737,6 +1002,10 @@ export default function VoiceGuide({ portfolio, paused = false }) {
       <button
         type="button"
         className={`voice-bot-trigger${alignRight ? ' is-right' : ' is-left'}`}
+        onPointerEnter={(e) => {
+          if (e.pointerType !== 'touch') setBotHovered(true)
+        }}
+        onPointerLeave={() => setBotHovered(false)}
         onPointerDown={onDragStart}
         onPointerMove={onDragMove}
         onPointerUp={finishDrag}
@@ -755,8 +1024,8 @@ export default function VoiceGuide({ portfolio, paused = false }) {
             : 'Click to toggle captions · Drag to move anywhere'
         }
       >
-        <PocketBotGraphic awake={enabled} speaking={isSpeaking} dragging={dragging} />
-        {!enabled && (
+        <PocketBotGraphic expression={expression} />
+        {!enabled && !showChirp && (
           <span className="voice-bot-tag" aria-hidden="true">
             Guide
           </span>
